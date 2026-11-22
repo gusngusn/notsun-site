@@ -117,6 +117,7 @@ input[type=text],input[type=email],input[type=password]{font:19px/1.2 "Do Hyeon"
       <p class="sub" id="alertState">주문이 들어오면 '띵동' 소리와 진동이 울려요. 이 화면을 켜둔 채로 두세요.</p>
       <div class="list" id="orders"></div>
       <details class="pastbox" id="byGuestBox"><summary id="byGuestSum">👥 손님별 주문 내역 (눌러서 펼치기)</summary><div class="list" id="byGuest" style="margin-top:8px"></div></details>
+      <details class="pastbox" id="oldBox"><summary>📅 지난 날 주문 내역 보기 (날짜·메뉴로 찾기)</summary><div style="display:grid;gap:8px;margin-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="oldDay" type="date" style="font-size:16px;padding:8px;border-radius:10px"><input id="oldFind" type="text" maxlength="20" placeholder="메뉴 찾기 (예: 마티니)" style="font-size:16px;padding:8px;border-radius:10px;flex:1;min-width:140px"><button class="btn small primary" id="oldGo" type="button">보기</button></div><div class="list" id="oldList"></div></div></details>
       <details><summary class="sub" style="cursor:pointer">휴대폰 잠금화면 알림 (ntfy 앱) 설정</summary>
         <div style="display:grid;gap:8px;margin-top:8px">
           <p class="sub" style="font-size:14px">1) 플레이스토어/앱스토어에서 'ntfy' 앱 설치 → 2) 앱에서 + 눌러 아래 채널 이름으로 구독 → 3) 저장 후 '테스트 알림'. 두 분 휴대폰 모두 같은 채널로 구독하면 둘 다 울려요.</p>
@@ -722,6 +723,19 @@ function renderByGuest(){
   });
 }
 const escO = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+// 지난 날 주문 내역(11월 22일 사장님 "어제 거는 확인이 안 됨"): 날짜를 골라 한 번 읽기 · 메뉴 이름으로 찾기(호출·거절 제외)
+(() => { const today = N.bizDate(); $('oldDay').value = new Date(Date.parse(today + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10); $('oldDay').max = today;
+  const tm = ms => new Date(ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  const go = async () => { const el = $('oldList'), day = $('oldDay').value, f = $('oldFind').value.trim(); if (!day) return; el.innerHTML = '<p class="sub">불러오는 중…</p>';
+    let os; try { os = await N.getOrdersDay(day); } catch (e) { el.innerHTML = '<p class="sub">불러오지 못했어요. 로그인 상태를 확인해 주세요.</p>'; return; }
+    const ok = os.filter(o => o.kind !== 'call' && o.status !== 'rejected'), hit = o => !f || o.items.some(it => it.name.includes(f));
+    const grp = new Map(); ok.forEach(o => { const k = o.gid || ('n:' + o.nick); if (!grp.has(k)) grp.set(k, { nick: o.nick || '손님', list: [] }); grp.get(k).list.push(o); });
+    const rows = [...grp.values()].filter(g => g.list.some(hit)).sort((a, b) => Math.min(...a.list.map(o => o.ms)) - Math.min(...b.list.map(o => o.ms)));
+    const per = {}; ok.forEach(o => o.items.forEach(it => { per[it.name] = (per[it.name] || 0) + it.qty; }));
+    el.innerHTML = `<p class="sub">${day} · 주문 ${ok.length}건 · ${wonO(ok.reduce((a, o) => a + o.total, 0))}${f ? ` · '${escO(f)}' 주문한 손님 ${rows.length}명` : ` · 손님 ${rows.length}명`}</p>`
+      + (f ? '' : `<div class="ocard" style="font-size:15px">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([n, q]) => `${escO(n)} ×${q}`).join(', ') || '주문 없음'}</div>`)
+      + (rows.map(g => `<div class="ocard"><div class="hd"><b>${escO(g.nick)}</b><small>${g.list.length}건 · ${wonO(g.list.reduce((a, o) => a + o.total, 0))}</small></div>${g.list.sort((a, b) => a.ms - b.ms).map(o => `<div class="bgline">${tm(o.ms)} · ${o.items.map(it => { const s = `${escO(it.name)} ×${it.qty | 0}`; return f && it.name.includes(f) ? `<b style="color:#ffd36a">${s}</b>` : s; }).join(', ')}</div>`).join('')}</div>`).join('') || `<p class="sub">${f ? '그 메뉴를 주문한 손님이 없어요.' : '그날 주문이 없어요.'}</p>`); };
+  $('oldGo').onclick = go; $('oldFind').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); })();
 function startOrders(){
   N.watchOrders(list => {
     const fresh = seenOrders ? list.filter(o => o.status === 'new' && !seenOrders.has(o.id)) : [];
