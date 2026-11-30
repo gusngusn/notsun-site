@@ -53,6 +53,11 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
 .deposit p { text-align:center; font-size:15px; line-height:1.6; margin:8px 0 10px; }
 .deposit p b, .deposit li b { color:var(--gold); }
 .deposit ul { margin:0; padding:0; list-style:none; font-size:14.5px; line-height:1.9; }
+.deposit .must { margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:rgba(0,0,0,.28); border:1px solid rgba(255,110,150,.45); }
+.deposit .must div { font-size:16px; line-height:1.55; padding:7px 0; border-top:1px dashed rgba(255,255,255,.15); }
+.deposit .must div:first-child { border-top:0; }
+.deposit .must b { color:var(--gold); font-size:18px; font-weight:800; }
+.deposit .must small { display:block; margin-top:2px; font-size:14px; color:#f3d6de; }
 .acct { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#140a0e; border-radius:12px; padding:12px; margin-top:10px; }
 .acct small { display:block; color:var(--sub); font-size:12px; }
 .acct b { display:block; font-size:15px; letter-spacing:-.2px; white-space:nowrap; }
@@ -63,7 +68,7 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
 .ni { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px solid var(--line); font-size:14.5px; line-height:1.55; }
 .ni:first-of-type { border-top:0; }
 .ni span { font-size:20px; width:26px; text-align:center; flex:none; }
-.ni b { color:var(--gold); font-size:13px; }
+.ni b { color:var(--gold); font-size:15.5px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .demo { background:#3a2a00; color:var(--gold); text-align:center; font-size:12px; padding:6px; }
 .empty { color:var(--sub); font-size:14px; text-align:center; padding:8px 0; line-height:1.6; }
@@ -85,6 +90,11 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
       <li>🍸 칵테일 계산은 참가비에서 차감돼요!</li>
       <li>↩️ 환불은 소개팅 일정 <b>5일 전 취소 시에만</b> 가능합니다!</li>
     </ul>
+    <div class="must">
+      <div>📢 신청과 함께 <b>반드시 입금</b> 부탁드립니다!<br><small>신청만 해 주시면 예약에서 제외되는 점 양해 부탁드려요.</small></div>
+      <div>📢 파티 일정 <b>1일 전</b> <b>확정 문자</b>를 보내드립니다!</div>
+      <div>📢 <b>별도의 레크리에이션 진행은 없어요!</b></div>
+    </div>
     <div class="acct">
       <div><small>참가비 계좌</small><b>기업은행 153-137823-04-011</b><span>김승국 · 25,000원</span></div>
       <button type="button" id="copyAcct">계좌 복사</button>
@@ -98,9 +108,6 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
     <div class="ni"><span>🎂</span><div><b>나이</b><br>25세 ~ 35세</div></div>
     <div class="ni"><span>👥</span><div><b>인원</b><br>남 8명, 여 8명 (8 : 8)</div></div>
     <div class="ni"><span>🍸</span><div><b>가격</b><br>참가비(예약금) 25,000원! 자기가 마신 칵테일은 참가비에서 차감!<br>대신 1시간에 1잔은 필수!</div></div>
-    <div class="ni"><span>📢</span><div>별도의 레크리에이션 진행은 없어요!</div></div>
-    <div class="ni"><span>📢</span><div>파티 일정 <b>1일 전</b> 문자로 확정 문자 보내드립니다!</div></div>
-    <div class="ni"><span>📢</span><div>신청과 함께 <b>반드시 입금</b> 부탁드립니다. 신청만 해 주시면 예약에서 제외되는 점 양해 부탁드려요!</div></div>
   </div>
 
   <form id="form" novalidate>
