@@ -1868,6 +1868,7 @@
         if (GS.hb !== hk) { GS.hb = hk; sfxBeat(); if (c <= 3) tone(c === 1 ? 1320 : 990, .09, .05, 'square', .02); }
         ctx.save(); const gr = ctx.createRadialGradient(240 * s, 135 * s, 95 * s, 240 * s, 135 * s, 290 * s); gr.addColorStop(0, 'rgba(255,40,40,0)'); gr.addColorStop(1, `rgba(255,40,40,${(.1 + pu * .28 + (5 - c) * .04).toFixed(3)})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W * s, H * s);
         ctx.font = `${(24 + pu * 14) * s}px "Do Hyeon", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4 * s; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a0f10'; ctx.strokeText(String(c), 40 * s, 40 * s); ctx.fillStyle = c <= 3 ? '#ff5a4a' : (col || '#ffd36a'); ctx.fillText(String(c), 40 * s, 40 * s); ctx.restore(); };
+      if (g.type === 'auc') { const p = aucInfo(g); banner(ctx, s, t, p.t, [p.q, p.s].filter(Boolean).join(' · '), p.col || '#ff8ab0'); return; }   // 노예팅(12월 7일): 2D 예비 화면은 안내 띠만
       if (PEN_TYPES.includes(g.type)) { const p = penInfo(g); banner(ctx, s, t, p.t, [p.q, p.s].filter(Boolean).join(' · '), p.col || '#ffd36a'); if (g.phase !== 'result' && g.type !== 'react') clutch(); return; }   // 벌칙 게임(11월 21일): 2D 예비 화면은 안내 띠만
       // 참여 모집 중에는 QR을 반짝이게: 아직 접속 안 한 손님도 바로 찍고 참여
       if (qr && (g.phase === 'join' || (g.type === 'race' && g.phase === 'pick') || (g.type === 'bal' && g.phase === 'play'))) { const q = 62 * s, qx = 392 * s, qy = 44 * s, gl = .55 + Math.sin(t / 220) * .45;
@@ -2613,7 +2614,7 @@
   const setBest = id => saveEvent('best', { day: bizDate(), id: id || '' });
   const setVip = ids => saveEvent('vip', { day: bizDate(), ids: (ids || []).slice(0, 40) });
   // ---------- 게임 데이터 ----------
-  const GAME_TYPES = ['bomb', 'ten', 'toast', 'bal', 'nun', 'rou', 'race', 'rps', 'ox', 'face', 'img', 'liar', 'cho', 'react', 'minor', 'updown', 'cup', 'n31', 'catw'];
+  const GAME_TYPES = ['bomb', 'ten', 'toast', 'bal', 'nun', 'rou', 'race', 'rps', 'ox', 'face', 'img', 'liar', 'cho', 'react', 'minor', 'updown', 'cup', 'n31', 'catw', 'auc'];
   // 매시 정각 자동 게임: 스크린이 진행 · 사장님이 리모컨에서 다음 게임을 고를 수 있음 (안 고르면 순서대로)
   const AUTO_ORDER = ['race', 'bal', 'rou', 'ox', 'bomb', 'ten'];   // 다 같이 건배는 뺌 (2026-10-26) · 사장님과 가위바위보·눈치게임 뺌 (2026-11-21 사장님)
   const AUTO_LABEL = { race: '🏇 픽셀 경마', bal: '⚖️ 밸런스 게임', rou: '🎡 행운의 룰렛', ox: '⭕ OX 서바이벌', toast: '🥂 다 같이 건배', rps: '✊ 사장님과 가위바위보', bomb: '💣 폭탄 돌리기', nun: '🙊 눈치게임', ten: '⏱ 10초 맞추기', react: '🚦 꼴찌 반응속도', minor: '🙈 소수의 선택', updown: '🔢 업다운 숫자', cup: '🍺 술잔 룰렛', n31: '🔟 31 게임', catw: '😺 고양이 깨우기' };
@@ -2822,6 +2823,27 @@
     if (g.type === 'n31') q = `지금 ${g.cur | 0}까지 · 31을 말하면 벌칙`;
     if (g.type === 'catw') q = `😺 쿨쿨… 지금까지 ${g.pets | 0}번 쓰다듬었어요`;
     return { t: `${NM} · 👉 ${cur.nick || ''}님 차례`, q, s: `${last}${left}초`, col: hot };
+  }
+  // ---------- 노예팅(데이트 경매, 12월 7일 사장님): 무대에 한 명씩 → 반대 성별 손님이 '칩'으로 입찰 ----------
+  //  칩 = 기본 칩 + 오늘 '접수·완료'된 술 잔 수 × 잔당 칩(안주·호출 제외) − 이번 경매에서 낙찰로 쓴 칩
+  //  손님 폰은 'vote'(k = AUC_K + 무대 순서, v = 입찰 총 칩)만 보냄 → 파이어베이스 규칙 변경 없음 · 어필 문구는 손님 말풍선 '🎤 '
+  const AUC_K = 300;
+  const aucDrinks = orders => (orders || []).filter(o => o.kind !== 'call' && (o.status === 'accepted' || o.status === 'done')).reduce((a, o) => a + (o.items || []).filter(it => it.icon !== 'food').reduce((s, it) => s + (it.qty | 0), 0), 0);
+  const aucSpent = (g, gid) => ((g && g.won) || []).filter(w => w.w && w.w === gid).reduce((a, w) => a + (w.v | 0), 0);
+  const aucChips = (g, drinks, spent) => Math.max(0, ((g && g.base) | 0) + (drinks | 0) * ((g && g.per) | 0) - (spent | 0));
+  // 12월 7일 사장님 "좀 더 노예 경매 느낌": 이름에 '노예'가 들어가면 노예·주인님·노예 계약서, 아니면 참가자·파트너·데이트 계약서 (쇠사슬·족쇄 같은 그림은 안 씀)
+  const aucWords = g => /노예/.test((g && g.title) || '노예팅') ? { S: '노예', M: '주인님', D: '노예 계약서' } : { S: '참가자', M: '파트너', D: '데이트 계약서' };
+  // 계약 조건(리모컨에서 안 정하면 랜덤) · 몸 닿는 것·술 강요·돈 드는 것 없이 가볍게 · {M} = 주인님/파트너
+  const AUC_RULES = ['{M} 잔이 비면 따라 드리기', '{M} 칭찬 3번 하기', '{M} 옆자리 지키기', '{M} 인생샷 찍어 드리기', '{M} 신청곡 한 소절 부르기', '{M}께 건배사 바치기', '{M} 질문 3개에 솔직하게 답하기', '부를 때마다 "네, {M}!" 대답하기', '{M}께 나의 TMI 3개 공개', '{M} 기분 좋아지는 덕담 한마디'];
+  const aucRule = (g, r) => String(r || '').replace(/\{M\}/g, aucWords(g).M);
+  function aucInfo(g, x) {
+    x = x || {}; const left = Math.max(0, Math.ceil((g.dur || 0) - (Date.now() - (g.ms || Date.now())) / 1000)), T = g.title || '노예팅', cands = g.cands || [], c = cands[g.cur | 0] || {}, sw = g.side === 'f' ? '여성' : '남성', bw = g.side === 'f' ? '남성' : '여성', W = aucWords(g);
+    if (g.phase === 'join') return { t: `💘 ${T} ${W.S} 모집!`, q: `${sw} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${bw} 손님은 칩으로 입찰해서 ${W.M} 되기`, s: `칩 = 기본 ${g.base | 0} + 술 1잔당 ${g.per | 0} · 지금 ${x.n | 0}명 · ${left}초` };
+    if (g.phase === 'bid') return { t: `💘 ${T} · ${W.S} ${(g.cur | 0) + 1}호 (${(g.cur | 0) + 1}/${cands.length})`, q: `${c.nick || ''}${x.pr ? '  “' + x.pr + '”' : ''}`, s: (g.top ? `최고 ${g.top}칩 · 입찰 ${g.bids | 0}번` : '아직 입찰 없음') + ` · ${left}초`, col: left <= 5 ? '#ff6a5a' : '#ff8ab0' };
+    if (g.phase === 'tie') return { t: `🎰 ${g.top | 0}칩 동점! 룰렛으로 정해요`, q: (g.ties || []).map(x => x.nick).join(' · '), s: left > 2 ? '두구두구…' : `🎉 ${g.twn || ''}님 당첨!`, col: '#ffd36a' };
+    if (g.phase === 'sold') { const w = g.last || {}; return w.w ? { t: '📜 계약 성립!', q: `${W.S} ${c.nick || ''} → ${W.M} ${w.wn || ''}`, s: `${w.v | 0}칩 · 계약 조건: ${aucRule(g, w.rule)}`, col: '#ff8ab0' } : { t: '유찰', q: `${c.nick || ''}님은 이번엔 입찰이 없었어요`, s: `다음 ${W.S}!`, col: '#e0d0c6' }; }
+    const won = (g.won || []).filter(w => w.w), best = won.slice().sort((a, b) => b.v - a.v)[0];
+    return { t: `📜 ${T} · 오늘의 계약 ${won.length}건`, q: won.map(w => `${w.nick} → ${W.M} ${w.wn}`).join(' · ') || '계약 없음', s: best ? `최고가 ${best.nick}님 ${best.v}칩` : '', col: '#ff8ab0' };
   }
   const BOMB_ROUNDS = 1, bombMsg = (round, txt) => '💣' + round + ' ' + txt, bombRead = m => { const r = /^💣(\d+) (.+)$/.exec(String(m || '')); return r ? { round: +r[1], txt: r[2] } : null; };
   // ---------- 메뉴판 (기본값: 매장 메뉴판 기준 · 사장 리모컨에서 수정 가능) ----------
@@ -3211,6 +3233,6 @@
     lsSet('notsun-owner-live', { who, msg, ms: Date.now() }); ping();
   }
 
-  global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
+  global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
     CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
 })(window);

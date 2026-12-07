@@ -66,6 +66,7 @@
         if (G.type === 'updown' && typeof h.secret !== 'number') { const lo = G.lo | 0, hi = G.hi == null ? 101 : G.hi | 0; h.secret = lo + 1 + Math.floor(Math.random() * Math.max(1, hi - lo - 1)); }
         if (G.type === 'cup' && typeof h.bomb !== 'number') { const free = [...Array(G.cups | 0).keys()].filter(i => !(G.open || []).includes(i)); h.bomb = free[Math.floor(Math.random() * free.length)] | 0; }
         if (G.type === 'catw' && typeof h.limit !== 'number') h.limit = (G.pets | 0) + 2 + Math.floor(Math.random() * 6); }
+      if (G.type === 'auc' && ['bid', 'sold', 'tie'].includes(P)) { D('until', 8000); if (typeof h.t0 !== 'number') h.t0 = now; }   // 노예팅 이어받기
       return h;
     }
   async function gNewStep(now){
@@ -275,6 +276,46 @@
       if (p1 >= H.limit) { await penLose(now, cur.gid, cur.nick, `${p1}번째 쓰다듬기에 고양이가 깼어요! 🙀`, { pets: p1 }); return; }
       await next({ pets: p1 }, `쓰담쓰담 ${v}번 · 쿨쿨…`); return; }
   }
+  // ---------- 노예팅(12월 7일 사장님): 참가자 한 명씩 무대 → 칩 입찰(최고가) → 낙찰·유찰 → 다음 → 결과 ----------
+  //  칩 확인용 주문 잔 수는 진행 기기(사장 계정)가 8초마다 오늘 주문을 읽어서 셈(진행 정보에는 저장 안 함)
+  let aucDr = {}, aucDrAt = 0;
+  async function aucLoad(now){ if (now - aucDrAt < 8000) return; aucDrAt = now;
+    try { const os = await N.getOrdersDay(N.bizDate()), m = {}; os.forEach(o => { if (o.gid) m[o.gid] = (m[o.gid] || 0) + N.aucDrinks([o]); }); aucDr = m; } catch (e) {} }
+  const actT = a => (a.ts && a.ts.toMillis ? a.ts.toMillis() : (a.ms || 0));
+  async function aucSold(now, c, who, wn, top){
+    const RL = N.AUC_RULES || [], rule = who ? String(G.rule || RL[Math.floor(Math.random() * RL.length)] || '').slice(0, 30) : '';   // 계약 조건: 리모컨에서 정했으면 그것, 아니면 랜덤
+    const rec = { gid: c.gid, nick: c.nick, w: who || '', wn: who ? wn : '', v: who ? top : 0, rule };
+    H.until = now + 9000; await gSet({ ...G, phase: 'sold', won: [...(G.won || []), rec], last: rec, k: (G.k | 0) + 1 });
+    gState(who ? `🔨 ${c.nick}님 → ${wn}님 낙찰 (${top}칩)` : `${c.nick}님 유찰`); }
+  async function aucStep(now){
+    const T = '💘 ' + (G.title || '노예팅'), sec = Math.max(10, G.sec | 0 || 30), cands = G.cands || [];
+    if (G.phase === 'join') { const all = gPlayers(); gState(`${T} 참가자 모집 중… ${all.length}명 (${Math.max(0, Math.ceil((H.joinUntil - now) / 1000))}초)`);
+      if (now < H.joinUntil) return;
+      if (!all.length) { await gEnd('참가자가 없어서 노예팅을 취소했어요.'); return; }
+      const cs = all.slice(0, 12); H.t0 = now; H.until = now + sec * 1000; await aucLoad(0);
+      await gSet({ ...G, phase: 'bid', cands: cs, cur: 0, k: 1, dur: sec, top: 0, bids: 0, won: [], last: null }); gState(`${T} 1번째 무대 · ${cs[0].nick}님`); return; }
+    if (G.phase === 'result') { if (now >= H.doneAt) await gEnd(lastText); return; }
+    const c = cands[G.cur | 0]; if (!c) { await gEnd('노예팅을 이어갈 수 없어요.'); return; }
+    if (G.phase === 'bid') { await aucLoad(now);
+      let top = 0, who = '', wn = '', n = 0;
+      gActs.filter(a => a.kind === 'vote' && a.k === N.AUC_K + (G.cur | 0) && a.gid && a.gid !== c.gid).sort((a, b) => actT(a) - actT(b)).forEach(a => {
+        const v = a.v | 0; if (v <= top) return; if (v > N.aucChips(G, aucDr[a.gid] || 0, N.aucSpent(G, a.gid))) return;   // 가진 칩보다 많이 부르면 무효
+        top = v; who = a.gid; wn = a.nick || ''; n++; });
+      if (top !== (G.top | 0)) { if (H.until - now < 5000) H.until = now + 5000;   // 막판 입찰이 들어오면 5초 연장
+        await gSet({ ...G, top, bids: n, dur: Math.ceil((H.until - H.t0) / 1000) }); gState(`${T} · ${c.nick}님 · 최고 ${top}칩 (${wn}님)`); return; }
+      gState(`${T} · ${c.nick}님 · ${top ? `최고 ${top}칩 (${wn}님)` : '입찰 없음'} · ${Math.max(0, Math.ceil((H.until - now) / 1000))}초`);
+      if (now < H.until) return;
+      // 12월 7일 사장님: 같은 최고가를 부른 사람이 2명 이상이면 '동점 룰렛'(먼저 부른 사람 우선 아님)
+      const ties = []; if (top) gActs.filter(a => a.kind === 'vote' && a.k === N.AUC_K + (G.cur | 0) && a.gid && a.gid !== c.gid && (a.v | 0) === top).sort((a, b) => actT(a) - actT(b)).forEach(a => {
+        if (!ties.some(x => x.gid === a.gid) && top <= N.aucChips(G, aucDr[a.gid] || 0, N.aucSpent(G, a.gid))) ties.push({ gid: a.gid, nick: a.nick || '' }); });
+      if (ties.length >= 2) { const p = ties[Math.floor(Math.random() * ties.length)]; H.until = now + 7000;
+        await gSet({ ...G, phase: 'tie', ties: ties.slice(0, 10), tw: p.gid, twn: p.nick, k: (G.k | 0) + 1, dur: 7 }); gState(`🎰 ${top}칩 동점 ${ties.length}명 · 룰렛 (당첨 ${p.nick}님)`); return; }
+      await aucSold(now, c, who, wn, top); return; }
+    if (G.phase === 'tie') { if (now >= H.until) await aucSold(now, c, G.tw, G.twn, G.top | 0); return; }
+    if (G.phase === 'sold' && now >= H.until) { const nx = (G.cur | 0) + 1;
+      if (nx >= cands.length) { H.doneAt = now + 25000; await gSet({ ...G, phase: 'result', k: 999 }); const won = (G.won || []).filter(w => w.w); gState(`${T} 끝 · 낙찰 ${won.length}쌍`); return; }
+      H.t0 = now; H.until = now + sec * 1000; await gSet({ ...G, phase: 'bid', cur: nx, top: 0, bids: 0, k: (G.k | 0) + 1, dur: sec, last: null }); gState(`${T} ${nx + 1}번째 무대 · ${cands[nx].nick}님`); }
+  }
   const nickOf2 = gid => (H.players || []).find(p => p.gid === gid)?.nick || (gActs.find(a => a.gid === gid) || {}).nick || '';
   async function gPass(){ const ps = H.players.filter(p => p.gid !== G.holder); if (!ps.length) return; const nx = ps[Math.floor(Math.random() * ps.length)];
     H.lastPass = gNow(); await gSet({ ...G, holder: nx.gid, holderNick: nx.nick, from: G.holder, k: (G.k || 0) + 1 }); gState(`💣 폭탄 → ${nx.nick}님`); }
@@ -314,6 +355,7 @@
       else if (G && G.type === 'liar') await liarStep(now);
       else if (G && (G.type === 'face' || G.type === 'cho') && G.phase !== 'join') await faceStep(now);
       else if (G && PEN_TYPES.includes(G.type)) await penStep(now);
+      else if (G && G.type === 'auc') await aucStep(now);
       else if (G && !['bomb', 'ten', 'toast'].includes(G.type)) await gNewStep(now);
       if (G && G.type === 'toast') { const c = new Set(gActs.filter(a => a.kind === 'clink').map(a => a.gid)).size; gState(`🥂 건배 타임 · ${c}명 짠!`);
         if (now >= H.endAt) await gEnd(`지난 건배: ${c}명이 같이 짠!`); }

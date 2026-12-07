@@ -991,6 +991,35 @@ function renderGame(g){
     if (L.fk !== g.k) { L.fk = g.k; try { navigator.vibrate && navigator.vibrate(outMe ? [160, 70, 160] : [40]); } catch (e) {} if (outMe) gBeep([330, 220], .14); }
     if (outMe) { setTimeout(() => { if (GM && GM.k === g.k && gq('gFaceIn')) { gOpen('<h3>😵 탈락</h3><p>정답: ' + escH(info[1] || '') + '<br>남은 사람들을 응원해 주세요!</p>'); } }, 2500); }
     return; }
+  if (g.type === 'auc') {   // 노예팅(12월 7일 사장님): 무대 쪽 성별은 참가, 반대 성별은 칩으로 입찰
+    const T = escH(g.title || '노예팅'), side = g.side === 'f' ? 'f' : 'm', mySide = (((me.look && me.look.style) || 'm')[0] === 'f') ? 'f' : 'm', isCand = mySide === side, sw = side === 'f' ? '여성' : '남성', bw = side === 'f' ? '남성' : '여성';
+    const drinks = N.aucDrinks(typeof myOrders !== 'undefined' ? myOrders : []), spent = N.aucSpent(g, me.id), chips = N.aucChips(g, drinks, spent);
+    const chipLine = `<p>🪙 내 칩 <b style="color:#ffd36a;font-size:22px">${chips}</b>개 <small>(기본 ${g.base | 0} + 술 ${drinks}잔 × ${g.per | 0}${spent ? ` − 낙찰 ${spent}` : ''})</small></p>`;
+    const cands = g.cands || [], c = cands[g.cur | 0] || {};
+    const prOf = gid => { const x = (typeof allGuests !== 'undefined' ? allGuests : []).find(q => q.id === gid); return x && /^🎤 /.test(x.msg || '') ? x.msg.slice(3) : ''; };
+    if (g.phase === 'join') {
+      if (!isCand) { gOpen(`<h3>💘 ${T}</h3><p>곧 ${sw} 참가자가 한 명씩 무대에 올라요. 마음에 들면 칩으로 입찰하세요!</p>${chipLine}<p><small>칩은 술을 주문하면 늘어나요 (1잔 = ${g.per | 0}칩, 사장님이 접수하면 반영)</small></p>`); return; }
+      if (L.joined) { gOpen('<h3>💘 참가 완료!</h3><p>곧 무대에 올라요. 두근두근…</p>'); return; }
+      if (L.passed) { gOpen(`<h3>💘 ${T}</h3><p>이번엔 구경할게요.</p>`); return; }
+      gOpen(`<h3>💘 ${T} 참가할래요?</h3><p>무대에 오르면 ${bw} 손님들이 칩으로 입찰해요. 낙찰되면 같이 한잔!</p><input id="gAucPr" type="text" maxlength="18" autocomplete="off" placeholder="한 줄 어필 (예: 칵테일 잘 만들어요)" style="font-size:18px;padding:10px;border-radius:12px;border:2px solid #ffb27a;background:#140c0d;color:#fff4ea;text-align:center"><div class="grow"><button class="gbig" id="gJoin" type="button">참가</button><button class="btn" id="gSkip" type="button">구경만</button></div>`);
+      gq('gJoin').onclick = async () => { const pr = gq('gAucPr').value.trim().slice(0, 18); L.joined = true; renderGame(GM);
+        if (pr) { try { const m0 = loadMe(), m = '🎤 ' + pr; await N.updateMsg(m0.day, m0.id, m); saveMe({ ...m0, msg: m }); } catch (e) {} }   // 어필은 내 말풍선으로(실패해도 참가는 됨)
+        try { await gDo('join'); } catch (e) { L.joined = false; toast('참가하지 못했어요. 다시 눌러주세요.'); renderGame(GM); } };
+      gq('gSkip').onclick = () => { L.passed = true; gHide = true; renderGame(GM); }; return; }
+    if (g.phase === 'bid') {
+      const pr = prOf(c.gid), head = `<h3>💘 ${N.aucWords(g).S} ${(g.cur | 0) + 1}호 · ${escH(c.nick || '')}</h3>${pr ? `<p>“${escH(pr)}”</p>` : ''}<p>지금 최고 <b style="color:#ff8ab0;font-size:22px">${g.top | 0}칩</b>${g.bids ? ` · 입찰 ${g.bids}번` : ''}</p>`;
+      if (c.gid === me.id) { gOpen(`<h3>💘 지금 내가 무대 위!</h3><p>지금 최고 <b style="color:#ff8ab0;font-size:22px">${g.top | 0}칩</b>${g.bids ? ` · 입찰 ${g.bids}번` : ''}</p><p>스크린을 봐주세요 😳</p>`); return; }
+      if (isCand) { gOpen(head + '<p>스크린을 봐주세요!</p>'); return; }
+      const mine = L['ab' + g.cur], opts = [1, 2, 3].map(d => (g.top | 0) + d).filter(v => v <= chips);
+      gOpen(head + chipLine + (mine ? `<p>내 입찰 <b>${mine}칩</b> ${mine >= (g.top | 0) ? '· 지금 내가 최고!' : '· 누가 더 불렀어요'}</p>` : '') + (opts.length ? `<div class="gopts three">${opts.map(v => `<button class="gopt" type="button" data-av="${v}">${v}칩</button>`).join('')}</div>` : '<p>칩이 모자라요. 술을 주문하면 칩이 늘어요 🍸</p>'));
+      document.querySelectorAll('#gBody [data-av]').forEach(b => b.onclick = async () => { const v = +b.dataset.av; L['ab' + g.cur] = v; try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} renderGame(GM); try { await gDo('vote', { v, k: N.AUC_K + (g.cur | 0) }); } catch (e) { toast('입찰하지 못했어요. 다시 눌러주세요.'); } });
+      return; }
+    if (g.phase === 'tie') { const inTie = (g.ties || []).some(x => x.gid === me.id), done = (Date.now() - (g.ms || Date.now())) > 4800;   // 동점 룰렛(12월 7일)
+      gOpen(`<h3>🎰 ${g.top | 0}칩 동점!</h3><p>${(g.ties || []).map(x => escH(x.nick)).join(' · ')}</p><p>${inTie ? (done ? (g.tw === me.id ? '<b style="color:#ffd36a;font-size:20px">🎉 내가 당첨!</b>' : '아쉽게 꽝…') : '룰렛 돌아가는 중… 두근두근 🤞') : '스크린 룰렛을 봐주세요!'}</p>`); if (inTie && L.tieA !== g.k) { L.tieA = g.k; gAlert('soft'); } return; }
+    if (g.phase === 'sold') { const w = g.last || {}; if ((w.w === me.id || c.gid === me.id) && L.aucA !== g.k) { L.aucA = g.k; gAlert('soft'); }
+      const W = N.aucWords(g), rule = `<p>계약 조건: <b style="color:#ffd9b8">${escH(N.aucRule(g, w.rule))}</b>${g.term ? ` · ${escH(g.term)}` : ''}</p>`;
+      gOpen(!w.w ? `<h3>유찰</h3><p>${escH(c.nick || '')}님은 이번엔 입찰이 없었어요</p>` : w.w === me.id ? `<h3>📜 계약 성립! 이제 ${W.M}!</h3><p>${W.S} <b>${escH(c.nick || '')}</b>님 (${w.v}칩)</p>${rule}` : c.gid === me.id ? `<h3>📜 ${escH(w.wn)}님이 내 ${W.M}!</h3><p>${w.v}칩에 낙찰됐어요</p>${rule}` : `<h3>📜 ${escH(c.nick || '')} → ${W.M} ${escH(w.wn)}</h3><p>${w.v}칩 낙찰</p>${rule}`); return; }
+    const won = (g.won || []).filter(x => x.w); gOpen(`<h3>📜 오늘의 계약 ${won.length}건</h3><p>${won.map(x => `${escH(x.nick)} → ${N.aucWords(g).M} ${escH(x.wn)} (${x.v}칩)`).join('<br>') || '계약 없음'}</p>`); return; }
   if ((N.PEN_TYPES || []).includes(g.type)) {   // 벌칙 게임 6종(11월 21일 사장님): 마지막에 한 명 벌칙
     const NM = N.PEN_NM[g.type], turnG = !['react', 'minor'].includes(g.type);
     if (g.phase === 'join') { joinUI(NM, N.PEN_HOW[g.type] + (turnG ? ' (먼저 참여한 8명까지)' : '')); return; }

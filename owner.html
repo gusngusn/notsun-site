@@ -176,6 +176,18 @@ input[type=text],input[type=email],input[type=password]{font:19px/1.2 "Do Hyeon"
         <button class="btn primary" id="gRou" type="button">🎡 행운의 룰렛</button>
         <button class="btn primary" id="gRace" type="button">🏇 픽셀 경마</button>
       </div>
+      <b class="glab">💘 솔로파티</b>
+      <div class="balcus" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="f">경매 이름 <input id="gAucT" type="text" maxlength="12" value="노예팅"></label>
+        <label class="f">무대에 오르는 쪽 <select id="gAucSide"><option value="m">남성 (여성이 입찰)</option><option value="f">여성 (남성이 입찰)</option></select></label>
+        <label class="f">기본 칩 <input id="gAucBase" type="number" min="0" max="50" value="3"></label>
+        <label class="f">술 1잔당 칩 <input id="gAucPer" type="number" min="0" max="10" value="1"></label>
+        <label class="f">한 사람 입찰 시간(초) <input id="gAucSec" type="number" min="10" max="120" value="30"></label>
+        <label class="f">계약 시간 <input id="gAucTerm" type="text" maxlength="10" value="30분"></label>
+        <label class="f" style="grid-column:1/-1">계약 조건 <input id="gAucRule" type="text" maxlength="30" value="" placeholder="비워 두면 가벼운 조건 10개 중 랜덤 (예: 주인님 칭찬 3번 하기)"></label>
+      </div>
+      <div class="gbtns"><button class="btn primary" id="gAuc" type="button">💘 경매 시작 (참가자 모집 60초)</button></div>
+      <p class="sub" style="margin:0">칩 = 기본 칩 + 오늘 '접수'한 술 잔 수 × 잔당 칩 (안주 제외). 낙찰되면 쓴 칩만큼 빠져요. 참가자는 최대 12명, 입찰은 가진 칩 안에서만 돼요.</p>
       <label class="f">밸런스 게임 질문 <select id="gBalQ"></select></label>
       <div class="balcus"><input id="gBalA" type="text" maxlength="16" placeholder="직접 쓰기: A"><input id="gBalB" type="text" maxlength="16" placeholder="B"></div>
       <label class="f">벌칙 (폭탄·벌칙 게임 공통) <input id="gMission" type="text" maxlength="24" value="" placeholder="비워 두면 벌칙 25개 중 랜덤"></label>
@@ -821,6 +833,9 @@ $('gBal').onclick = gStart('bal', () => { const ca = $('gBalA').value.trim(), cb
 // 벌칙 게임 6종(11월 21일 사장님): 가위바위보 버튼 자리 뒤에 버튼 추가 · 벌칙은 미션 칸(비면 랜덤)
 (N.PEN_TYPES || []).slice().reverse().forEach(t => { const b = document.createElement('button'); b.className = 'btn primary'; b.type = 'button'; b.id = 'gPen_' + t; b.textContent = N.PEN_NM[t]; $('gRps').after(b);
   b.onclick = gStart(t, () => ({ phase: 'join', dur: 20, mission: $('gMission').value.trim().slice(0, 24) }), n => ({ joinUntil: n + 20000 }), `${N.PEN_NM[t]} 참여자 모집 (20초)…`); });
+// 노예팅(12월 7일 사장님): 무대 쪽 손님이 참가 → 반대 성별 손님이 칩으로 입찰
+$('gAuc').onclick = gStart('auc', () => ({ phase: 'join', dur: 60, title: $('gAucT').value.trim().slice(0, 12) || '노예팅', side: $('gAucSide').value === 'f' ? 'f' : 'm',
+  base: Math.max(0, Math.min(50, +$('gAucBase').value | 0)), per: Math.max(0, Math.min(10, +$('gAucPer').value | 0)), sec: Math.max(10, Math.min(120, +$('gAucSec').value | 0 || 30)), term: $('gAucTerm').value.trim().slice(0, 10), rule: $('gAucRule').value.trim().slice(0, 30) }), n => ({ joinUntil: n + 60000 }), '💘 경매 참가자 모집 (60초)…');
 $('gNun').onclick = gStart('nun', () => ({ phase: 'join', dur: 20 }), n => ({ joinUntil: n + 20000 }), '🙊 눈치게임 참여자 모집 (20초)…');
 $('gRou').onclick = gStart('rou', () => ({ phase: 'join', dur: 20, reward: gReward() }), n => ({ joinUntil: n + 20000 }), '🎡 룰렛 참여자 모집 (20초)…');
 $('gRace').onclick = gStart('race', () => ({ phase: 'pick', dur: 20, reward: gReward() }), n => ({ pickUntil: n + 20000 }), '🏇 경마 우승마 고르는 중 (20초)…');

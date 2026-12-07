@@ -1367,7 +1367,7 @@ function soloFx(list, t){
 //  주소에 ?g2d 를 붙이면 예전처럼 뒷벽 스크린으로 다가가서 진행
 // =====================================================================
 var OXF = 0;
-const G3TYPES = ['ox', 'face', 'img', 'liar', 'bomb', 'cho', 'rps', 'nun', 'ten', 'bal', 'rou'].concat(N.PEN_TYPES || []);   // 벌칙 게임 6종(11월 21일)도 3D   // 11월 12일 사장님: 2D로 진행하는 게임은 없음(경마만 화면 위 창)
+const G3TYPES = ['ox', 'face', 'img', 'liar', 'bomb', 'cho', 'rps', 'nun', 'ten', 'bal', 'rou'].concat(N.PEN_TYPES || [], ['auc']);   // 벌칙 게임 6종(11월 21일) · 노예팅(12월 7일)도 3D   // 11월 12일 사장님: 2D로 진행하는 게임은 없음(경마만 화면 위 창)
 const g3on = () => { const g = ownerState && ownerState.game; return !!(g && G3TYPES.includes(g.type)) && !/[?&]g2d/.test(location.search); };
 const G3ROOT = new THREE.Group(); G3ROOT.userData.g3 = 1; scene.add(G3ROOT);
 const OZ = { x0: -2.8, x1: -.25, z0: 1.75, z1: 3.15 }, XZ = { x0: .35, x1: 3.1, z0: 2.45, z1: 3.15 };
@@ -1411,6 +1411,7 @@ function g3slots(z, n){ const pts = [], sp = .44, cx = (z.x0 + z.x1) / 2, cz = (
   pts.sort((a, b) => Math.hypot(a[0] - cx, (a[1] - cz) * 1.6) - Math.hypot(b[0] - cx, (b[1] - cz) * 1.6)); const out = pts.slice(0, n); while (out.length < n) out.push([cx + (Math.random() - .5) * (z.x1 - z.x0) * .8, cz + (Math.random() - .5) * .3]); return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]); }
 function g3line(n, z){ const out = [], rows = n > 12 ? 2 : 1, per = Math.ceil(n / rows); for (let i = 0; i < n; i++) { const r = Math.floor(i / per), k = i % per, m = Math.min(per, n - r * per); out.push([-2.4 + (m === 1 ? 2.65 : (k + .5) * 5.3 / m), z != null ? z + (rows === 1 ? 0 : (r ? .2 : -.2)) : rows === 1 ? 3.38 : (r ? 3.52 : 3.24)]); } return out; }   /* 기다리는 줄: O·X 구역 바로 앞(매장 앞 끝) */
 function g3tick(){ const now = performance.now(), on = g3on(), g = on ? ownerState.game : null;
+  AUCG.visible = false; if (!(on && g.type === 'auc')) { aucStamp.style.opacity = '0'; AUCP.style.display = 'none'; AUCS.key = ''; G3.av.forEach(av => { av.lift = 0; if (av.pad) { av.grp.remove(av.pad); av.pad = null; } }); }   // 노예팅 경매장은 노예팅 때만
   OXF += ((on && g.type === 'ox' ? 1 : 0) - OXF) * .035;   /* 인물퀴즈는 사진을 크게 띄우므로 카메라는 그대로 */
   [PAD_O, PAD_X].forEach(p => { p.visible = OXF > .02; }); fBox.style.display = g && (g.type === 'face' || g.type === 'cho') && (g.phase === 'q' || g.phase === 'ans') ? 'block' : 'none';
   if (!g || g.type !== 'bomb') { BOMB3.visible = FLASH3.visible = false; }
@@ -1425,6 +1426,7 @@ function g3tick(){ const now = performance.now(), on = g3on(), g = on ? ownerSta
   if (g.type === 'bomb') { bombTick(g, now); return; }
   if (['rps', 'nun', 'ten', 'bal', 'rou'].includes(g.type)) { miniTick(g, now); return; }
   if ((N.PEN_TYPES || []).includes(g.type)) { penTick(g, now); return; }
+  if (g.type === 'auc') { aucTick(g, now); return; }
   const e = now - G3.pAt, acts = (typeof gameActs !== 'undefined' ? gameActs : []) || [], nickOf = gid => ((g.players || []).find(p => p.gid === gid) || acts.find(a => a.gid === gid) || {}).nick || '';
   const alive = g.alive || [], picks = g.picks || {}, out = g.out || [];
   let padO = .9, padX = .9; SIGN_O.visible = SIGN_X.visible = g.phase === 'q' || g.phase === 'ans'; ANS.visible = false; g3Box.style.display = 'block'; qBox.style.display = 'none';
@@ -1674,9 +1676,196 @@ function penTick(g, now){ const acts = (typeof gameActs !== 'undefined' ? gameAc
   const cur = ps[(g.turn | 0) % (ps.length || 1)];
   ps.forEach(gid => { const av = G3.av.get(gid); if (av) iconOf(av, gid === cur ? '👉 차례' : '', '#ffd36a'); });
   if (g.last && G3.lastPen !== g.k) { G3.lastPen = g.k; const av = G3.av.get(g.last.gid); if (av) { g3hop(av, av.x, av.z - .01, 0, .5); pop(av.x, .4, av.z); } } }
+// ---------- 노예팅(12월 7일 사장님): 진짜 경매장처럼 ----------
+//  왼쪽 앞에 금테 경매 무대(조명·LOT 간판) + 경매대(망치) · 무대에 오른 참가자는 무대 위로
+//  입찰한 손님은 앞줄에 서서 칩 숫자 팻말을 듦: 방금 부른 사람은 팻말이 번쩍 올라가고, 최고가는 금색 👑
+//  마지막 3초 "더 없나요? → 하나… → 둘…" · 낙찰되면 망치 땅땅땅 + 'SOLD! 낙찰' 도장
+const AUCG = new THREE.Group(); AUCG.visible = false; scene.add(AUCG);
+const AUC_PX = -.95, AUC_PZ = 2.2, AUC_H = .3, AUC_ROW = 2.55;
+function aucBox(w, h, d, x, y, z, col, emi){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), emi ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y + h / 2, z); AUCG.add(m); return m; }
+aucBox(1.15, AUC_H, .85, AUC_PX, 0, AUC_PZ, '#6a1428');                       // 무대
+aucBox(1.21, .035, .91, AUC_PX, AUC_H, AUC_PZ, '#ffcf5a', true);              // 금테
+aucBox(1.0, .012, .7, AUC_PX, AUC_H + .035, AUC_PZ, '#9a1f3a');               // 붉은 천
+[-.5, .5].forEach(dx => aucBox(.05, .05, .05, AUC_PX + dx, AUC_H + .04, AUC_PZ + .38, '#fff2c0', true));   // 무대 앞 전구
+{ const cone = new THREE.Mesh(new THREE.ConeGeometry(.62, 2.6, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  cone.position.set(AUC_PX, AUC_H + 1.3, AUC_PZ); AUCG.add(cone); }
+// 경매대 + 망치(손잡이 끝을 축으로 내려침)
+aucBox(.36, .78, .3, AUC_PX - .85, 0, AUC_PZ + .15, '#3a2214'); aucBox(.42, .04, .36, AUC_PX - .85, .78, AUC_PZ + .15, '#c8963a');
+const GAVEL = new THREE.Group(); GAVEL.position.set(AUC_PX - .95, .86, AUC_PZ + .15); AUCG.add(GAVEL);
+{ const h = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .3, 8), new THREE.MeshLambertMaterial({ color: '#7a4a22' })); h.rotation.z = Math.PI / 2; h.position.x = .15; GAVEL.add(h);
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .14, 12), new THREE.MeshLambertMaterial({ color: '#5a3216' })); hd.position.x = .3; GAVEL.add(hd); }
+// 간판(무대 위) · 그때그때 다시 그림
+function aucCanvasSprite(w, h, sx, sy){ const c = document.createElement('canvas'); c.width = w; c.height = h; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false })); s.scale.set(sx, sy, 1); s.renderOrder = 12; s.userData.cv = c; return s; }
+const AUC_SIGN = aucCanvasSprite(512, 200, 1.35, .53); AUC_SIGN.position.set(AUC_PX, 2.75, AUC_PZ - .35); AUCG.add(AUC_SIGN);
+function aucSign(title, lot){ const k = title + '|' + lot; if (AUC_SIGN.userData.k === k) return; AUC_SIGN.userData.k = k; const c = AUC_SIGN.userData.cv, g = c.getContext('2d'); g.clearRect(0, 0, 512, 200);
+  g.fillStyle = '#2a0c14ee'; g.strokeStyle = '#ffcf5a'; g.lineWidth = 10; g.beginPath(); g.roundRect(10, 10, 492, 180, 26); g.fill(); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff8ab0'; g.font = '900 64px "Do Hyeon", sans-serif'; g.fillText('💘 ' + title, 256, 74); g.fillStyle = '#ffd36a'; g.font = '900 52px "Do Hyeon", sans-serif'; g.fillText(lot, 256, 146); AUC_SIGN.material.map.needsUpdate = true; }
+// 팻말: 손님마다 하나(흰 동그라미 + 칩 숫자 + 손잡이), 최고가는 금색
+function aucPaddle(av, txt, gold, up){ if (!av.pad) { av.pad = aucCanvasSprite(160, 240, .3, .45); av.pad.center.set(.5, 0); av.grp.add(av.pad); av.padUp = 0; }
+  const k = txt + '|' + gold; if (av.pad.userData.k !== k) { av.pad.userData.k = k; const c = av.pad.userData.cv, g = c.getContext('2d'); g.clearRect(0, 0, 160, 240);
+    g.fillStyle = '#6a4a2a'; g.fillRect(72, 130, 16, 110); g.beginPath(); g.arc(80, 74, 66, 0, 7); g.fillStyle = gold ? '#ffd36a' : '#fff8ee'; g.fill(); g.lineWidth = 10; g.strokeStyle = gold ? '#c8901a' : '#d8304a'; g.stroke();
+    g.fillStyle = gold ? '#5a2a00' : '#2a1418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${txt.length > 3 ? 46 : 64}px "Do Hyeon", sans-serif`; g.fillText(txt, 80, 80); av.pad.material.map.needsUpdate = true; }
+  av.padUp += ((up ? 1 : 0) - av.padUp) * .2; av.pad.position.set(.2, av.top * .45 + av.padUp * .32, .05); }
+const aucStamp = document.createElement('div'); aucStamp.style.cssText = 'position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-12deg) scale(1);font:900 9vw "Do Hyeon",sans-serif;color:#ff3a5a;border:1.2vw solid #ff3a5a;border-radius:2vw;padding:.4vw 3vw;background:#fff6eecc;opacity:0;z-index:6;pointer-events:none;text-shadow:0 0 1vw #fff;white-space:nowrap';
+aucStamp.innerHTML = 'SOLD! 낙찰 🔨'; document.body.appendChild(aucStamp);
+let aucAudio = null; function aucKnock(){ try { aucAudio = aucAudio || new (window.AudioContext || window.webkitAudioContext)(); const t0 = aucAudio.currentTime; [0, .28, .56].forEach(d => { const o = aucAudio.createOscillator(), v = aucAudio.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(180, t0 + d); o.frequency.exponentialRampToValueAtTime(60, t0 + d + .12); v.gain.setValueAtTime(.5, t0 + d); v.gain.exponentialRampToValueAtTime(.001, t0 + d + .16); o.connect(v).connect(aucAudio.destination); o.start(t0 + d); o.stop(t0 + d + .18); }); } catch (e) {} }
+// 12월 7일 사장님: 노예팅은 3D 매장을 배경으로 두고, 그 위에 '진짜 경매장' 그림을 크게 —
+//  객석(붉은 의자)에 손님들이 뒤돌아 앉아 무대를 보고 · 무대 위 노예에게 스포트라이트 · 입찰하면 그 손님이 칩 숫자 팻말을 번쩍 · 최고가 팻말은 금색 👑
+const AUCP = document.createElement('div'); AUCP.id = 'aucP';
+AUCP.innerHTML = '<div class="hd"><span class="ttl"></span><span class="lot"></span><span class="tm"></span></div><div class="bd"><canvas class="hall" width="1120" height="600"></canvas><div class="ovl"></div></div><div class="ft"></div><div class="stamp">SOLD! 낙찰</div>';
+document.body.appendChild(AUCP);
+{ const st = document.createElement('style'); st.textContent = `
+#aucP{position:fixed;left:50%;top:51%;transform:translate(-50%,-50%);width:90vw;height:86vh;z-index:5;display:none;grid-template-rows:auto 1fr auto;overflow:hidden;font-family:"Do Hyeon",sans-serif;color:#fff4ea;background:#0c0806;border:.5vw solid #8a5a2a;outline:.2vw solid #d8a83a;border-radius:1vw;box-shadow:0 0 5vw #000d}
+#aucP .hd{display:flex;align-items:center;gap:2vw;padding:.8vh 2vw;background:linear-gradient(#4a2e16,#2a180a);border-bottom:.25vw solid #d8a83a88}
+#aucP .ttl{font-size:3vw;color:#ffd36a;text-shadow:0 0 1.2vw #ff8a2a;flex:1}
+#aucP .lot{font-size:2.2vw;color:#ffd36a;border:.22vw solid #ffd36a;border-radius:.8vw;padding:.1vw 1.2vw}
+#aucP .tm{font-size:3.2vw;min-width:8vw;text-align:right}#aucP .tm.hot{color:#ff5a4a;animation:aucBeat .5s infinite alternate}
+#aucP .bd{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+#aucP .hall{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+#aucP .ovl{position:absolute;right:2%;top:5%;width:36%}
+#aucP .ft{padding:1vh 2vw;text-align:center;font-size:2.2vw;color:#f0dcae;background:#1a100a;border-top:.2vw solid #d8a83a44}#aucP .ft.call{font-size:3.8vw;color:#ff5a4a;animation:aucBeat .5s infinite alternate}
+#aucP .stamp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-12deg);font-size:10vw;color:#ff3a5a;border:1.1vw solid #ff3a5a;border-radius:2vw;padding:0 3vw;background:#fff6eee6;opacity:0;pointer-events:none;white-space:nowrap}
+#aucP .stamp.on{animation:aucStamp .35s ease-out forwards}
+#aucP .contract{position:relative;background:linear-gradient(#f6e6c4,#e8cf9a);color:#3a2214;border:.5vw double #8a5a2a;border-radius:.8vw;padding:1.4vh 1.6vw;box-shadow:0 1vh 3vh #000c;animation:aucUnroll .6s ease-out}
+#aucP .contract .ch{text-align:center;font-size:2.6vw;border-bottom:.2vw solid #8a5a2a66;padding-bottom:.5vh;margin-bottom:.8vh;letter-spacing:.3vw}
+#aucP .contract .cr{display:flex;gap:1.2vw;font-size:1.75vw;line-height:1.5}#aucP .contract .cr span{min-width:7.5vw;color:#8a5a2a}#aucP .contract .cr b{font-weight:400}
+#aucP .contract .seal{position:absolute;right:1.2vw;bottom:1vh;width:6vw;height:6vw;border-radius:50%;border:.4vw solid #c8202e;color:#c8202e;display:flex;align-items:center;justify-content:center;font-size:2vw;transform:rotate(-14deg);opacity:.85;animation:aucStampIn .4s .5s ease-out backwards}
+@keyframes aucUnroll{from{transform:scaleY(.1);opacity:0}to{transform:scaleY(1);opacity:1}}@keyframes aucStampIn{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
+@keyframes aucBeat{to{transform:scale(1.08)}}
+@keyframes aucStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(2.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}`; document.head.appendChild(st); }
+const AUCQ = s => AUCP.querySelector(s);
+function aucDoc(gid){ return (liveGuests || []).find(q => q.id === gid) || (typeof DEMO !== 'undefined' ? DEMO.find(q => q.id === gid) : null); }
+const aucCvCache = new Map();
+function aucFig(gid){ const d = aucDoc(gid); const key = gid + '|' + (d ? [d.style, d.hair, d.skin, d.shirt, d.pants, d.drink].join(',') : ''); let cv = aucCvCache.get(key);
+  if (!cv) { cv = document.createElement('canvas'); cv.width = 96; cv.height = 144; try { if (d) N.drawPreview(cv, { hair: d.hair, skin: d.skin, shirt: d.shirt, pants: d.pants || '#2a2f45', style: d.style, ex: d.ex || '00000' }, d.drink || 'cocktail', ''); } catch (e) {} aucCvCache.set(key, cv); } return cv; }
+const esc3 = t => String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+// ---- 경매장 그림 (설계 560×300, 캔버스 1120×600) ----
+const HALL = AUCQ('.hall'), hx = HALL.getContext('2d'), HW = 560, HH = 300;
+const HSEATS = [[100, 236, 1.1], [168, 236, 1.1], [236, 236, 1.1], [324, 236, 1.1], [392, 236, 1.1], [460, 236, 1.1],   // 객석 앞줄·뒷줄(가운데는 카펫 통로)
+  [66, 300, 1.35], [134, 300, 1.35], [202, 300, 1.35], [358, 300, 1.35], [426, 300, 1.35], [494, 300, 1.35]];
+const HBG = (() => { const c = document.createElement('canvas'); c.width = 1120; c.height = 600; const g = c.getContext('2d'); g.scale(2, 2); const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  // 12월 7일 사장님 "중세시대 경매장 느낌": 돌벽 · 나무 들보와 기둥 · 문장 깃발 · 나무 단상 · 돌바닥 (쇠사슬·족쇄 같은 그림은 안 씀)
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  R(0, 0, HW, 180, '#2a221c');
+  for (let y = 18, r = 0; y < 180; y += 11, r++) for (let x = (r % 2 ? -11 : 0); x < HW; x += 24) { const v = 52 + Math.floor(rnd() * 22); g.fillStyle = `rgb(${v + 8},${v},${v - 8})`; g.fillRect(x + 1, y + 1, 22, 9); }   // 돌벽돌
+  { const gr = g.createRadialGradient(280, 110, 20, 280, 110, 300); gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#000000b0'); g.fillStyle = gr; g.fillRect(0, 0, HW, 180); }
+  R(0, 0, HW, 16, '#3a2414'); for (let x = 0; x < HW; x += 70) R(x, 0, 10, 20, '#2a180c'); R(0, 14, HW, 3, '#1a0e06');   // 천장 들보
+  // 바닥: 돌바닥 + 흙
+  R(0, 176, HW, HH - 176, '#3a3028'); for (let y = 178, r = 0; y < HH; y += 14 + r * 2, r++) for (let x = (r % 2 ? -16 : 0); x < HW; x += 34 + r * 3) { const v = 50 + Math.floor(rnd() * 16); g.fillStyle = `rgb(${v + 6},${v},${v - 6})`; g.fillRect(x + 1, y + 1, 32 + r * 3, 12 + r * 2); }
+  { const gr = g.createLinearGradient(0, 176, 0, HH); gr.addColorStop(0, '#00000080'); gr.addColorStop(1, '#00000020'); g.fillStyle = gr; g.fillRect(0, 176, HW, HH - 176); }
+  g.fillStyle = '#5a1414'; g.beginPath(); g.moveTo(262, 176); g.lineTo(298, 176); g.lineTo(334, HH); g.lineTo(226, HH); g.closePath(); g.fill();   // 붉은 천 통로
+  // 무대 뒤 큰 깃발(문장)
+  const banner = (cx, top, w, h) => { R(cx - w / 2 - 3, top - 3, w + 6, 4, '#5a3a1e'); g.fillStyle = '#7a1418'; g.beginPath(); g.moveTo(cx - w / 2, top); g.lineTo(cx + w / 2, top); g.lineTo(cx + w / 2, top + h); g.lineTo(cx, top + h - 12); g.lineTo(cx - w / 2, top + h); g.closePath(); g.fill();
+    g.strokeStyle = '#d8a83a'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = '#d8a83a'; g.beginPath(); g.moveTo(cx, top + 14); g.lineTo(cx + 11, top + 22); g.lineTo(cx + 8, top + 38); g.lineTo(cx, top + 44); g.lineTo(cx - 8, top + 38); g.lineTo(cx - 11, top + 22); g.closePath(); g.fill();
+    g.fillStyle = '#7a1418'; g.font = '8px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.fillText('낯선', cx, top + 33); };
+  banner(184, 26, 36, 96); banner(376, 26, 36, 96);
+  // 나무 기둥 2개(횃불은 그때그때 일렁이게 그림)
+  [[52, 16], [492, 16]].forEach(([x, w]) => { R(x, 16, w, 162, '#4a2e16'); for (let y = 20; y < 176; y += 9) R(x + 2, y, w - 4, 1, '#3a2010'); R(x - 2, 16, w + 4, 6, '#3a2010'); R(x - 2, 170, w + 4, 8, '#3a2010'); R(x + w / 2 - 2, 74, 4, 12, '#1a1a1a'); R(x + w / 2 - 5, 70, 10, 5, '#2a2a2a'); });
+  // 나무 단상(판자 + X 버팀목 + 계단)
+  R(176, 148, 208, 12, '#8a5a2a'); for (let x = 176; x < 384; x += 16) R(x, 148, 1, 12, '#6a4220'); R(176, 148, 208, 2, '#a87a3a');
+  R(176, 160, 208, 18, '#4a2a12'); for (let i = 0; i < 4; i++) { const x0 = 180 + i * 51; g.strokeStyle = '#6a4220'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 162); g.lineTo(x0 + 46, 176); g.moveTo(x0 + 46, 162); g.lineTo(x0, 176); g.stroke(); R(x0 + 47, 160, 3, 18, '#3a200c'); }
+  R(176, 160, 208, 2, '#2a1606'); R(250, 178, 60, 5, '#6a4220'); R(244, 183, 72, 5, '#5a3818');
+  // 왼쪽 게시판(나무 틀 + 양피지)
+  R(70, 44, 100, 82, '#5a3a1e'); R(74, 48, 92, 74, '#e8d4a8'); { const gr = g.createRadialGradient(120, 85, 10, 120, 85, 60); gr.addColorStop(0, '#00000000'); gr.addColorStop(1, '#5a3a1e55'); g.fillStyle = gr; g.fillRect(74, 48, 92, 74); }
+  [[76, 50], [160, 50], [76, 116], [160, 116]].forEach(([x, y]) => R(x, y, 3, 3, '#3a2a1a'));   // 못
+  return c; })();
+function hallBack(g, d, x, base, s, bid){   // 객석 한 자리: 의자 등받이 → 앞모습 캐릭터(앉은 모습) → 앞 난간(이름표) · 12월 7일 사장님 "뒷모습 말고 앞모습 캐릭터로"
+  const R = (a, b, w, h, col) => { g.fillStyle = col; g.fillRect(a, b, w, h); };
+  g.fillStyle = '#4a2a12'; g.beginPath(); g.roundRect(x - 17 * s, base - 62 * s, 34 * s, 50 * s, [3 * s, 3 * s, 0, 0]); g.fill(); for (let k = -12; k <= 12; k += 8) R(x + k * s, base - 60 * s, 1.2 * s, 46 * s, '#3a2010'); R(x - 19 * s, base - 64 * s, 38 * s, 4 * s, '#6a4220');
+  if (d) { const cv = aucFig(d.id), H = 92 * s, fr = .64, w2 = H * cv.width / cv.height; g.drawImage(cv, 0, 0, cv.width, cv.height * fr, x - w2 / 2, base - 12 * s - H * fr, w2, H * fr); }   // 상반신만(아래는 앞 난간에 가려 앉은 모습)
+  R(x - 20 * s, base - 14 * s, 40 * s, 18 * s, '#6a4220'); R(x - 20 * s, base - 14 * s, 40 * s, 2 * s, '#a87a3a'); R(x - 20 * s, base - 6 * s, 40 * s, 1 * s, '#4a2a12'); R(x - 18 * s, base + 1 * s, 36 * s, 1 * s, '#3a0610');
+  if (d) { g.fillStyle = bid ? '#ffd36a' : '#e8c8b8aa'; g.font = `${6.5 * s}px "Do Hyeon", sans-serif`; g.textAlign = 'center'; g.fillText(String(d.nick || '').slice(0, 5), x, base - 3.5 * s); } }function hallPaddle(g, x, base, s, num, gold, up){   // 손잡이 + 동그란 팻말(칩 숫자)
+  const top = base - 34 * s - (24 + up * 24) * s;
+  g.fillStyle = '#7a4a22'; g.fillRect(x + 9 * s, top, 2.4 * s, base - 34 * s - top);
+  g.beginPath(); g.arc(x + 10 * s, top - 8 * s, 11 * s, 0, 7); g.fillStyle = gold ? '#ffd36a' : '#f0dcae'; g.fill(); g.lineWidth = 2.4 * s; g.strokeStyle = gold ? '#c8901a' : '#6a4220'; g.stroke();
+  g.fillStyle = gold ? '#5a2a00' : '#2a1418'; g.font = `${(String(num).length > 2 ? 9 : 12) * s}px "Do Hyeon", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(num), x + 10 * s, top - 7.5 * s); g.textBaseline = 'alphabetic';
+  if (gold) { g.font = `${10 * s}px sans-serif`; g.fillText('👑', x + 10 * s, top - 21 * s); } }
+function hallFig(g, gid, cx, foot, h){ const cv = aucFig(gid), w = h * cv.width / cv.height; g.drawImage(cv, cx - w / 2, foot - h, w, h); }
+const AUCS = { judged: '', top: -1, flashAt: 0, flashGid: '' };
+function aucTick(g, now){ const acts = (typeof gameActs !== 'undefined' ? gameActs : []) || [];
+  SIGN_O.visible = SIGN_X.visible = ANS.visible = false; g3Box.style.display = 'none'; qBox.style.display = 'none';
+  G3.av.forEach(av => g3home(av));   // 3D 매장은 배경으로만
+  AUCP.style.display = 'grid';
+  const T = g.title || '노예팅', W = N.aucWords(g), cands = g.cands || [], c = cands[g.cur | 0] || {}, won = g.won || [], nowMs = Date.now(), left = Math.max(0, Math.ceil((g.dur || 0) - (nowMs - (g.ms || nowMs)) / 1000)), e = now - G3.pAt;
+  const set = (s, v) => { const el = AUCQ(s); if (el.textContent !== v) el.textContent = v; };
+  set('.ttl', `💘 ${T} 경매`); const tm = AUCQ('.tm'); set('.tm', g.phase === 'bid' || g.phase === 'join' ? `⏱ ${left}` : ''); tm.classList.toggle('hot', g.phase === 'bid' && left <= 5);
+  const w = g.last || {}, sold = g.phase === 'sold' && w.w;
+  AUCQ('.stamp').classList.toggle('on', !!sold && e < 1800);
+  if (sold && AUCS.judged !== G3.pk) { AUCS.judged = G3.pk; aucKnock(); }
+  // 객석: 입찰하는 쪽 손님들(오늘 앉아 있는 사람)
+  const side = g.side === 'f' ? 'f' : 'm', pool = (isDemo() ? DEMO : liveGuests || []).filter(q => q && q.id && !q.left && String(q.style || 'm')[0] !== side);
+  const lotK = N.AUC_K + (g.cur | 0), tOf = a => (a.ts && a.ts.toMillis ? a.ts.toMillis() : (a.ms || 0)), top = g.top | 0;
+  const bidActs = g.phase === 'bid' || g.phase === 'sold' || g.phase === 'tie' ? acts.filter(a => a.kind === 'vote' && a.k === lotK && a.gid && a.gid !== c.gid).sort((a, b) => tOf(a) - tOf(b)) : [];
+  const best = {}, lastAt = {}; bidActs.forEach(a => { const v = a.v | 0; lastAt[a.gid] = Math.max(lastAt[a.gid] || 0, tOf(a)); if (v <= top || nowMs - tOf(a) < 3000) best[a.gid] = Math.max(best[a.gid] || 0, v); });
+  const la = bidActs.find(a => (a.v | 0) === top && top), leader = la ? la.gid : '', leaderNick = la ? la.nick : '';
+  bidActs.forEach(a => { if (!pool.some(q => q.id === a.gid)) { const d = aucDoc(a.gid); if (d) pool.push(d); } });   // 입찰한 사람은 꼭 객석에
+  const seatsUsed = pool.slice(0, HSEATS.length);
+  // 동점 룰렛: 불빛이 동점자 팻말을 돌다가 당첨자에서 멈춤(4.8초)
+  const ties = g.phase === 'tie' ? (g.ties || []) : [], tWin = Math.max(0, ties.findIndex(x => x.gid === g.tw)), tK = Math.min(1, e / 4800), tCur = ties.length ? (tK >= 1 ? tWin : Math.floor((ties.length * 5 + tWin) * (1 - Math.pow(1 - tK, 2.4))) % ties.length) : -1;
+  if (top !== AUCS.top) { if (top > AUCS.top && leader) { AUCS.flashAt = now; AUCS.flashGid = leader; } AUCS.top = top; }
+  // ---- 그리기 ----
+  const g2 = hx; g2.setTransform(1, 0, 0, 1, 0, 0); g2.imageSmoothingEnabled = false; g2.drawImage(HBG, 0, 0); g2.setTransform(2, 0, 0, 2, 0, 0);
+  g2.textAlign = 'center'; g2.strokeStyle = '#8a6a3a'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(220, 16); g2.lineTo(226, 30); g2.moveTo(340, 16); g2.lineTo(334, 30); g2.stroke(); g2.fillStyle = '#6a4220'; g2.fillRect(210, 28, 140, 22); g2.fillStyle = '#8a5a2a'; g2.fillRect(212, 30, 136, 18); g2.fillStyle = '#ffe08a'; g2.font = '13px "Do Hyeon", sans-serif'; g2.fillText(`⚖ ${T} 경매장`, 280, 44);   // 위 장막에 간판
+  // 횃불(기둥 2개) · 일렁임
+  [[60, 66], [500, 66]].forEach(([x, y], i) => { const fl = Math.sin(now / 90 + i * 2) * 1.5 + Math.sin(now / 37 + i) * .8, gl = g2.createRadialGradient(x, y, 2, x, y, 46 + fl * 3); gl.addColorStop(0, 'rgba(255,170,60,.45)'); gl.addColorStop(1, 'rgba(255,120,30,0)'); g2.fillStyle = gl; g2.fillRect(x - 50, y - 50, 100, 100);
+    g2.fillStyle = '#ff7a1a'; g2.beginPath(); g2.ellipse(x, y - 2, 5 + fl * .4, 9 + fl, 0, 0, 7); g2.fill(); g2.fillStyle = '#ffd36a'; g2.beginPath(); g2.ellipse(x, y, 2.6, 5 + fl * .5, 0, 0, 7); g2.fill(); });
+  // 스포트라이트
+  const spot = g.phase === 'join' || g.phase === 'result' ? .1 : .2 + Math.sin(now / 400) * .02; g2.fillStyle = `rgba(255,200,120,${spot})`; g2.beginPath(); g2.moveTo(268, 0); g2.lineTo(292, 0); g2.lineTo(340, 152); g2.lineTo(220, 152); g2.closePath(); g2.fill();
+  g2.fillStyle = `rgba(255,236,170,${spot + .1})`; g2.beginPath(); g2.ellipse(280, 152, 56, 8, 0, 0, 7); g2.fill();
+  // 전광판
+  g2.textAlign = 'center'; g2.fillStyle = '#5a3a1e'; g2.font = '9px "Do Hyeon", sans-serif';
+  if (g.phase === 'tie') { g2.fillText('동점!', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${top}칩`, 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText(`🎰 ${ties.length}명 룰렛`, 120, 112); }
+  else if (g.phase === 'bid' || g.phase === 'sold') { g2.fillText(sold ? '낙찰가' : '현재가', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${sold ? w.v : top}칩`, 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText(sold ? `${W.M} ${w.wn}` : leader ? `👑 ${leaderNick}` : '입찰 기다리는 중', 120, 112); }
+  else if (g.phase === 'join') { const ids = [...new Set(acts.filter(a => a.kind === 'join' && a.gid).map(a => a.gid))]; g2.fillText(`오늘의 ${W.S}`, 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${ids.length}명`, 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText('입장 중!', 120, 112); }
+  else { const pairs = won.filter(x => x.w); g2.fillText('오늘의 계약', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${pairs.length}건`, 120, 94); }
+  // 경매 진행: 선 사장이 경매대 뒤에서 망치를 들고 진행(12월 7일 사장님 "경매사 글자 말고 선 사장 캐릭터로")
+  { const O = ((ownerState && ownerState.owners) || N.DEFAULT_OWNERS || []).find(o => /선/.test(o.nick || '')) || (N.DEFAULT_OWNERS || [])[1];
+    if (O) { const k = 'own|' + [O.style, O.hair, O.skin, O.shirt, O.pants].join(','); let cv = aucCvCache.get(k); if (!cv) { cv = document.createElement('canvas'); cv.width = 96; cv.height = 144; try { N.drawPreview(cv, { hair: O.hair, skin: O.skin, shirt: O.shirt, pants: O.pants || '#151517', style: O.style, ex: O.ex || '00000' }, 'cocktail', ''); } catch (er) {} aucCvCache.set(k, cv); }
+      const H = 150, w2 = H * cv.width / cv.height; g2.drawImage(cv, 0, 0, cv.width, cv.height * .66, 446 - w2 / 2, 138 - H * .66, w2, H * .66); }
+    g2.fillStyle = '#3a2214'; g2.fillRect(420, 134, 52, 44); g2.fillStyle = '#c8963a'; g2.fillRect(415, 129, 62, 7); g2.fillStyle = '#2a160c'; g2.fillRect(427, 143, 38, 28); g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.textAlign = 'center'; g2.fillText(O ? O.nick : '경매사', 446, 161);
+    const strike = sold && e < 1300 ? Math.abs(Math.sin(e / 433 * Math.PI)) : (g.phase === 'bid' && left <= 3 && top ? Math.abs(Math.sin(now / 300)) * .4 : 0);
+    g2.save(); g2.translate(462, 112); g2.rotate(-.9 + strike * 1.1); g2.fillStyle = '#7a4a22'; g2.fillRect(-2, -1.5, 20, 3); g2.fillStyle = '#5a3216'; g2.fillRect(16, -6, 8, 12); g2.restore();
+    // 진행 멘트
+    const line = g.phase === 'tie' ? (tK < 1 ? '동점! 룰렛 돌립니다~' : `🎉 ${g.twn}님!`) : g.phase === 'join' ? `${W.S} 입장~!` : g.phase === 'result' ? '오늘 계약 끝! 박수~' : sold ? '낙찰! 땅!' : g.phase === 'sold' ? '아쉽게 유찰!' : top && left <= 3 && left >= 1 ? ['', '둘…!', '하나…', '더 없나요?'][left] : top ? `자~ ${top}칩! 더 없나요?` : '입찰 받습니다~';
+    g2.font = '9px "Do Hyeon", sans-serif'; const tw = g2.measureText(line).width + 14, bx = Math.min(498 - tw, 446 - tw / 2); g2.fillStyle = '#fff4ea'; g2.beginPath(); g2.roundRect(bx, 30, tw, 16, 7); g2.fill(); g2.beginPath(); g2.moveTo(442, 46); g2.lineTo(450, 46); g2.lineTo(446, 52); g2.fill(); g2.fillStyle = '#2a1418'; g2.fillText(line, bx + tw / 2, 41); }  // 무대 위
+  if (g.phase === 'join') { const ids = [...new Set(acts.filter(a => a.kind === 'join' && a.gid).map(a => a.gid))].slice(0, 8), n = ids.length;
+    ids.forEach((id, i) => hallFig(g2, id, 280 + (i - (n - 1) / 2) * Math.min(26, 170 / Math.max(1, n)), 152, 58)); g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(`${W.S} 입장!`, 280, 172); }
+  else if (g.phase === 'result') { const pairs = won.filter(x => x.w).slice(0, 4), n = pairs.length;
+    pairs.forEach((p, i) => { const cx = 280 + (i - (n - 1) / 2) * 50, h = n > 2 ? 56 : 76; hallFig(g2, p.gid, cx - 12, 152, h); hallFig(g2, p.w, cx + 12, 152, h); g2.font = '12px sans-serif'; g2.fillText('💘', cx, 152 - h - 2); });
+    g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(n ? `계약 ${n}건 성립!` : '계약 없음', 280, 172); }
+  else { const walk = sold ? Math.min(1, Math.max(0, (e - 300) / 900)) : 0;
+    hallFig(g2, c.gid, sold ? 280 - walk * 22 : 280, 152, 92);
+    if (sold) { hallFig(g2, w.w, 400 - walk * 98, 152 + (1 - walk) * 26, 92 - (1 - walk) * 10); if (walk >= 1) { g2.font = `${14 + Math.sin(now / 200) * 2}px sans-serif`; g2.fillText('💘', 280, 98); } }
+    // 어필 말풍선
+    const pr = (() => { const x = aucDoc(c.gid); return x && /^🎤 /.test(x.msg || '') ? x.msg.slice(3) : ''; })();
+    if (pr && !sold) { g2.font = '10px "Do Hyeon", sans-serif'; const tw = g2.measureText(pr).width + 16; g2.fillStyle = '#fff4ea'; g2.beginPath(); g2.roundRect(280 - tw / 2, 44, tw, 18, 8); g2.fill(); g2.beginPath(); g2.moveTo(276, 62); g2.lineTo(284, 62); g2.lineTo(280, 68); g2.fill(); g2.fillStyle = '#2a1418'; g2.fillText(pr, 280, 57); }
+    g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(sold ? `${W.S} ${c.nick || ''} → ${W.M} ${w.wn}` : `${W.S} ${(g.cur | 0) + 1}호 · ${c.nick || ''}`, 280, 172); }
+  // 객석(뒤에서부터 그려 앞줄이 겹치게) + 팻말
+  const order = seatsUsed.map((d, i) => ({ d, i })).sort((a, b) => HSEATS[a.i][1] - HSEATS[b.i][1]);
+  order.forEach(({ d, i }) => { const [x, base, s] = HSEATS[i], bid = best[d.id] != null; if ((sold && d.id === w.w && e > 300) || (g.phase === 'result' && won.some(q => q.w === d.id))) { hallBack(g2, null, x, base, s, false); return; }   /* 낙찰자는 무대로 올라가서 빈 의자 */ hallBack(g2, d, x, base, s, bid);
+    if (g.phase === 'tie' && ties.some(x => x.gid === d.id)) { const ti = ties.findIndex(x => x.gid === d.id), on = ti === tCur; hallPaddle(g2, x, base, s, top, on, on ? 1 : 0);
+      if (on) { g2.strokeStyle = tK >= 1 ? '#7ee08a' : '#ffd36a'; g2.lineWidth = 2.5; g2.beginPath(); g2.arc(x + 10 * s, base - 90 * s, 16 * s + Math.sin(now / 90) * 2, 0, 7); g2.stroke(); } }
+    else if (g.phase === 'bid' && bid) { const fresh = nowMs - (lastAt[d.id] || 0) < 1500, gold = d.id === leader; hallPaddle(g2, x, base, s, best[d.id], gold, fresh || gold ? 1 : 0);
+      if (gold && AUCS.flashGid === d.id && now - AUCS.flashAt < 600) { g2.strokeStyle = `rgba(255,211,106,${1 - (now - AUCS.flashAt) / 600})`; g2.lineWidth = 2; g2.beginPath(); g2.arc(x + 10 * s, base - 90 * s, 14 * s + (now - AUCS.flashAt) / 25, 0, 7); g2.stroke(); } }
+    if (sold && d.id === w.w && e < 300) hallPaddle(g2, x, base, s, w.v, true, 1); });
+  if (!seatsUsed.length) { g2.fillStyle = '#e8c8b866'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText('객석이 비어 있어요', 280, 250); }
+  // 막판 외침
+  if (g.phase === 'bid' && top && left >= 1 && left <= 3) { const call = ['', '둘…!', '하나…', '더 없나요?'][left]; g2.font = `${26 + (1 - ((nowMs / 1000) % 1)) * 6}px "Do Hyeon", sans-serif`; g2.lineWidth = 5; g2.strokeStyle = '#2a0610'; g2.strokeText(`🔨 ${call}`, 280, 210); g2.fillStyle = '#ff5a4a'; g2.fillText(`🔨 ${call}`, 280, 210); }
+  g2.setTransform(1, 0, 0, 1, 0, 0);
+  // ---- 글자 칸 ----
+  const ft = AUCQ('.ft'), ovl = AUCQ('.ovl');
+  if (g.phase === 'join') { set('.lot', `오늘의 ${W.S} 모집`); ft.className = 'ft'; set('.ft', `📱 ${side === 'f' ? '여성' : '남성'} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${side === 'f' ? '남성' : '여성'} 손님은 칩으로 입찰 (칩 = 기본 ${g.base | 0} + 술 1잔당 ${g.per | 0})`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  if (g.phase === 'result') { set('.lot', '오늘의 계약'); ft.className = 'ft'; const n = won.filter(x => x.w).length; set('.ft', n ? `📜 오늘의 계약 ${n}건! ${won.filter(x => x.w).map(x => `${x.nick} → ${W.M} ${x.wn}`).join(' · ')}` : '함께해 주셔서 고마워요'); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  set('.lot', `${W.S} ${(g.cur | 0) + 1}호 · ${(g.cur | 0) + 1}/${cands.length}`);
+  if (g.phase === 'tie') { ft.className = 'ft call'; set('.ft', tK < 1 ? `🎰 ${top}칩 동점 ${ties.length}명! 선 사장이 룰렛을 돌려요…` : `🎉 ${g.twn}님 당첨!`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  if (g.phase === 'bid') { const call = top && left <= 3 && left >= 1; ft.className = 'ft' + (call ? ' call' : ''); set('.ft', call ? `🔨 ${['', '둘…!', '하나…', '더 없나요?'][left]}  (최고 ${top}칩 · 👑 ${leaderNick})` : `📱 휴대폰에서 칩으로 입찰 → 객석에서 내 팻말이 번쩍! · 막판에 부르면 5초 연장 · 칩은 술 1잔당 ${g.per | 0}개`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  // 낙찰/유찰
+  ft.className = 'ft'; set('.ft', sold ? `🔨 땅! 땅! 땅! 계약 성립 · ${W.M}의 말씀은 곧 법!` : `이번엔 입찰이 없었어요 · 다음 ${W.S}로`);
+  const ck = sold && e > 1600 ? 'C' + G3.pk : ''; if (ovl.dataset.k !== ck) { ovl.dataset.k = ck;
+    ovl.innerHTML = ck ? `<div class="contract"><div class="ch">📜 ${W.D}</div><div class="cr"><span>${W.S}</span><b>${esc3(c.nick || '')}</b></div><div class="cr"><span>${W.M}</span><b>${esc3(w.wn)}</b></div><div class="cr"><span>계약금</span><b>${w.v}칩</b></div><div class="cr"><span>계약 조건</span><b>${esc3(N.aucRule(g, w.rule))}</b></div><div class="cr"><span>계약 시간</span><b>${esc3(g.term || '오늘 밤')}</b></div><div class="seal">낯선</div></div>` : ''; } }
 (function g3loop(){ try { g3tick(); const now = performance.now();
   G3.av.forEach(av => { const h = av.hop; if (h && now >= h.t0) { const k = Math.min(1, (now - h.t0) / h.dur), s = k * k * (3 - 2 * k); av.x = h.x0 + (h.x1 - h.x0) * s; av.z = h.z0 + (h.z1 - h.z0) * s; av.y = Math.sin(Math.PI * k) * h.h; if (k >= 1) { av.hop = null; av.y = 0; if (av.home) { g3drop(av); return; } } }
-    av.grp.position.set(av.x, av.y, av.z); const p = av.grp.position; av.grp.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) * .85;
+    av.grp.position.set(av.x, av.y + (av.lift || 0), av.z); const p = av.grp.position;   // lift: 노예팅 무대 위 av.grp.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) * .85;
     av.body.rotation.x = -av.fall * 1.35; av.body.position.y = av.fall ? av.fall * .12 : (h ? 0 : Math.abs(Math.sin(now / 300 + av.ph)) * .03); if (av.blinkMesh) av.blinkMesh.visible = Math.floor((now + av.ph * 999) / 160) % 23 === 0;
     const st = g3seat(av.gid); if (st && st.c.grp.visible) st.c.grp.visible = false; }); } catch (e) {} requestAnimationFrame(g3loop); })();
 // 고양이 숨바꼭질·한 줄 이어쓰기가 화면에 나올 때인지(나올 때는 화면 전체 2D)
