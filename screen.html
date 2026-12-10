@@ -1066,7 +1066,7 @@ function talkTickFn(){ const ms = Date.now(), k = new Date(ms + 9 * 3600e3), m =
   // 긴 바 테이블 두 개의 가운데 위에 띄움
   let cx = 0, cz = 0, n2 = 0; TABLES.forEach(([x0, z0, x1, z1]) => { cx += (x0 + x1) / 2; cz += (z0 + z1) / 2; n2++; }); if (n2) { cx /= n2; cz /= n2; }
   TALK.sp.position.set(cx, 2.05 + Math.sin(ms / 700) * .03, cz); TALK.sp.visible = true; }
-setInterval(talkTickFn, 500);
+// 12월 9일 사장님: 대화 카드가 캐릭터를 가려서 끔 — setInterval(talkTickFn, 500);
 
 // ---------- 손님 없을 때 홍보 화면(11월 14일 사장님): 실제 손님이 0명이면 화면 위쪽에 안내 카드가 7초마다 바뀜 · 손님이 앉으면 바로 사라짐 · 게임 중엔 안 띄움 · 시험: ?promo ----------
 const PROMO = (() => { const el = document.createElement('div'); el.id = 'promoBox';
