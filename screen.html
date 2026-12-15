@@ -1786,9 +1786,10 @@ function aucTick(g, now){ const acts = (typeof gameActs !== 'undefined' ? gameAc
   SIGN_O.visible = SIGN_X.visible = ANS.visible = false; g3Box.style.display = 'none'; qBox.style.display = 'none';
   G3.av.forEach(av => g3home(av));   // 3D 매장은 배경으로만
   AUCP.style.display = 'grid';
+  const F = N.aucFund(g), A = v => N.aucAmt(g, v), AS = v => F ? ((v | 0) >= 10000 ? (Math.round((v | 0) / 1000) / 10) + '만' : String(v | 0)) : (v | 0);   // 12월 15일 크리스마스 PICK ME UP(가상자금, 원) · AS = 팻말용 짧은 숫자
   const T = g.title || '노예팅', W = N.aucWords(g), cands = g.cands || [], c = cands[g.cur | 0] || {}, won = g.won || [], nowMs = Date.now(), left = Math.max(0, Math.ceil((g.dur || 0) - (nowMs - (g.ms || nowMs)) / 1000)), e = now - G3.pAt;
   const set = (s, v) => { const el = AUCQ(s); if (el.textContent !== v) el.textContent = v; };
-  set('.ttl', `💘 ${T} 경매`); const tm = AUCQ('.tm'); set('.tm', g.phase === 'bid' || g.phase === 'join' ? `⏱ ${left}` : ''); tm.classList.toggle('hot', g.phase === 'bid' && left <= 5);
+  set('.ttl', F ? `🎄 ${T}` : `💘 ${T} 경매`); const tm = AUCQ('.tm'); set('.tm', g.phase === 'bid' || g.phase === 'join' ? `⏱ ${left}` : ''); tm.classList.toggle('hot', g.phase === 'bid' && left <= 5);
   const w = g.last || {}, sold = g.phase === 'sold' && w.w;
   AUCQ('.stamp').classList.toggle('on', !!sold && e < 1800);
   if (sold && AUCS.judged !== G3.pk) { AUCS.judged = G3.pk; aucKnock(); }
@@ -1805,7 +1806,12 @@ function aucTick(g, now){ const acts = (typeof gameActs !== 'undefined' ? gameAc
   if (top !== AUCS.top) { if (top > AUCS.top && leader) { AUCS.flashAt = now; AUCS.flashGid = leader; } AUCS.top = top; }
   // ---- 그리기 ----
   const g2 = hx; g2.setTransform(1, 0, 0, 1, 0, 0); g2.imageSmoothingEnabled = false; g2.drawImage(HBG, 0, 0); g2.setTransform(2, 0, 0, 2, 0, 0);
-  g2.textAlign = 'center'; g2.strokeStyle = '#8a6a3a'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(220, 16); g2.lineTo(226, 30); g2.moveTo(340, 16); g2.lineTo(334, 30); g2.stroke(); g2.fillStyle = '#6a4220'; g2.fillRect(210, 28, 140, 22); g2.fillStyle = '#8a5a2a'; g2.fillRect(212, 30, 136, 18); g2.fillStyle = '#ffe08a'; g2.font = '13px "Do Hyeon", sans-serif'; g2.fillText(`⚖ ${T} 경매장`, 280, 44);   // 위 장막에 간판
+  g2.textAlign = 'center'; g2.strokeStyle = '#8a6a3a'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(220, 16); g2.lineTo(226, 30); g2.moveTo(340, 16); g2.lineTo(334, 30); g2.stroke(); g2.fillStyle = '#6a4220'; g2.fillRect(210, 28, 140, 22); g2.fillStyle = '#8a5a2a'; g2.fillRect(212, 30, 136, 18); g2.fillStyle = '#ffe08a'; g2.font = '13px "Do Hyeon", sans-serif'; g2.fillText(F ? `🎄 ${T} 🎄` : `⚖ ${T} 경매장`, 280, 44);   // 위 장막에 간판
+  if (F) {   // 크리스마스 장식(가상자금 방식일 때만): 위쪽 전구 줄 2개 · 양쪽 트리 · 내리는 눈
+    [[8, 20, 552, 22], [8, 54, 200, 60], [360, 60, 552, 54]].forEach(([x0, y0, x1, y1], li) => { g2.strokeStyle = '#1e4a26'; g2.lineWidth = 1.2; g2.beginPath(); for (let i = 0; i <= 24; i++) { const k = i / 24, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * 8; i ? g2.lineTo(x, y) : g2.moveTo(x, y); } g2.stroke();
+      for (let i = 1; i < 24; i += 2) { const k = i / 24, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * 8 + 3, on = (Math.floor(now / 400) + i + li) % 3; g2.fillStyle = ['#ff4a4a', '#7ee08a', '#ffd36a'][on]; g2.beginPath(); g2.arc(x, y, 2.2, 0, 7); g2.fill(); } });
+    [[22, 176], [538, 176]].forEach(([x, y]) => { g2.fillStyle = '#5a3216'; g2.fillRect(x - 3, y - 8, 6, 8); g2.fillStyle = '#1f6a32'; [[0, 34, 18], [-12, 24, 14], [-22, 14, 10]].forEach(([dy, hw, hh]) => { g2.beginPath(); g2.moveTo(x, y - 8 + dy - 30 - hh); g2.lineTo(x - hw / 2 - 4, y - 8 + dy); g2.lineTo(x + hw / 2 + 4, y - 8 + dy); g2.closePath(); g2.fill(); }); g2.fillStyle = '#ffd36a'; g2.font = '11px sans-serif'; g2.fillText('★', x, y - 66); [[-8, -14, '#ff4a4a'], [7, -24, '#7ec8ff'], [-4, -36, '#ffd36a'], [6, -46, '#ff4a4a']].forEach(([dx, dy, cl]) => { g2.fillStyle = cl; g2.beginPath(); g2.arc(x + dx, y + dy, 2, 0, 7); g2.fill(); }); });
+    g2.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 40; i++) { const sx = (i * 137.5 + now / (60 + (i % 5) * 12) * 6) % 560, sy = ((i * 71) % 300 + now / (30 + (i % 7) * 6)) % 300; g2.fillRect(sx, sy, i % 3 ? 1.4 : 2, i % 3 ? 1.4 : 2); } }
   // 횃불(기둥 2개) · 일렁임
   [[60, 66], [500, 66]].forEach(([x, y], i) => { const fl = Math.sin(now / 90 + i * 2) * 1.5 + Math.sin(now / 37 + i) * .8, gl = g2.createRadialGradient(x, y, 2, x, y, 46 + fl * 3); gl.addColorStop(0, 'rgba(255,170,60,.45)'); gl.addColorStop(1, 'rgba(255,120,30,0)'); g2.fillStyle = gl; g2.fillRect(x - 50, y - 50, 100, 100);
     g2.fillStyle = '#ff7a1a'; g2.beginPath(); g2.ellipse(x, y - 2, 5 + fl * .4, 9 + fl, 0, 0, 7); g2.fill(); g2.fillStyle = '#ffd36a'; g2.beginPath(); g2.ellipse(x, y, 2.6, 5 + fl * .5, 0, 0, 7); g2.fill(); });
@@ -1814,10 +1820,10 @@ function aucTick(g, now){ const acts = (typeof gameActs !== 'undefined' ? gameAc
   g2.fillStyle = `rgba(255,236,170,${spot + .1})`; g2.beginPath(); g2.ellipse(280, 152, 56, 8, 0, 0, 7); g2.fill();
   // 전광판
   g2.textAlign = 'center'; g2.fillStyle = '#5a3a1e'; g2.font = '9px "Do Hyeon", sans-serif';
-  if (g.phase === 'tie') { g2.fillText('동점!', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${top}칩`, 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText(`🎰 ${ties.length}명 룰렛`, 120, 112); }
-  else if (g.phase === 'bid' || g.phase === 'sold') { g2.fillText(sold ? '낙찰가' : '현재가', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${sold ? w.v : top}칩`, 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText(sold ? `${W.M} ${w.wn}` : leader ? `👑 ${leaderNick}` : '입찰 기다리는 중', 120, 112); }
+  if (g.phase === 'tie') { g2.fillText('동점!', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; if (F) g2.font = '15px "Do Hyeon", sans-serif'; g2.fillText(A(top), 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText(`🎰 ${ties.length}명 룰렛`, 120, 112); }
+  else if (g.phase === 'bid' || g.phase === 'sold') { g2.fillText(sold ? '낙찰가' : '현재가', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; if (F) g2.font = '15px "Do Hyeon", sans-serif'; g2.fillText(A(sold ? w.v : top), 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText(sold ? `${W.M} ${w.wn}` : leader ? `👑 ${leaderNick}` : '입찰 기다리는 중', 120, 112); }
   else if (g.phase === 'join') { const ids = [...new Set(acts.filter(a => a.kind === 'join' && a.gid).map(a => a.gid))]; g2.fillText(`오늘의 ${W.S}`, 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${ids.length}명`, 120, 94); g2.font = '9px "Do Hyeon", sans-serif'; g2.fillStyle = '#8a2a1a'; g2.fillText('입장 중!', 120, 112); }
-  else { const pairs = won.filter(x => x.w); g2.fillText('오늘의 계약', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(`${pairs.length}건`, 120, 94); }
+  else { const pairs = won.filter(x => x.w); g2.fillText(F ? '오늘의 커플' : '오늘의 계약', 120, 62); g2.fillStyle = '#7a1414'; g2.font = '26px "Do Hyeon", sans-serif'; g2.fillText(F ? `${pairs.length}쌍` : `${pairs.length}건`, 120, 94); }
   // 경매 진행: 선 사장이 경매대 뒤에서 망치를 들고 진행(12월 7일 사장님 "경매사 글자 말고 선 사장 캐릭터로")
   { const O = ((ownerState && ownerState.owners) || N.DEFAULT_OWNERS || []).find(o => /선/.test(o.nick || '')) || (N.DEFAULT_OWNERS || [])[1];
     if (O) { const k = 'own|' + [O.style, O.hair, O.skin, O.shirt, O.pants].join(','); let cv = aucCvCache.get(k); if (!cv) { cv = document.createElement('canvas'); cv.width = 96; cv.height = 144; try { N.drawPreview(cv, { hair: O.hair, skin: O.skin, shirt: O.shirt, pants: O.pants || '#151517', style: O.style, ex: O.ex || '00000' }, 'cocktail', ''); } catch (er) {} aucCvCache.set(k, cv); }
@@ -1826,43 +1832,43 @@ function aucTick(g, now){ const acts = (typeof gameActs !== 'undefined' ? gameAc
     const strike = sold && e < 1300 ? Math.abs(Math.sin(e / 433 * Math.PI)) : (g.phase === 'bid' && left <= 3 && top ? Math.abs(Math.sin(now / 300)) * .4 : 0);
     g2.save(); g2.translate(462, 112); g2.rotate(-.9 + strike * 1.1); g2.fillStyle = '#7a4a22'; g2.fillRect(-2, -1.5, 20, 3); g2.fillStyle = '#5a3216'; g2.fillRect(16, -6, 8, 12); g2.restore();
     // 진행 멘트
-    const line = g.phase === 'tie' ? (tK < 1 ? '동점! 룰렛 돌립니다~' : `🎉 ${g.twn}님!`) : g.phase === 'join' ? `${W.S} 입장~!` : g.phase === 'result' ? '오늘 계약 끝! 박수~' : sold ? '낙찰! 땅!' : g.phase === 'sold' ? '아쉽게 유찰!' : top && left <= 3 && left >= 1 ? ['', '둘…!', '하나…', '더 없나요?'][left] : top ? `자~ ${top}칩! 더 없나요?` : '입찰 받습니다~';
+    const line = g.phase === 'tie' ? (tK < 1 ? '동점! 룰렛 돌립니다~' : `🎉 ${g.twn}님!`) : g.phase === 'join' ? `${W.S} 입장~!` : g.phase === 'result' ? (F ? '메리 크리스마스~ 박수!' : '오늘 계약 끝! 박수~') : sold ? '낙찰! 땅!' : g.phase === 'sold' ? '아쉽게 유찰!' : top && left <= 3 && left >= 1 ? ['', '둘…!', '하나…', '더 없나요?'][left] : top ? `자~ ${A(top)}! 더 없나요?` : '입찰 받습니다~';
     g2.font = '9px "Do Hyeon", sans-serif'; const tw = g2.measureText(line).width + 14, bx = Math.min(498 - tw, 446 - tw / 2); g2.fillStyle = '#fff4ea'; g2.beginPath(); g2.roundRect(bx, 30, tw, 16, 7); g2.fill(); g2.beginPath(); g2.moveTo(442, 46); g2.lineTo(450, 46); g2.lineTo(446, 52); g2.fill(); g2.fillStyle = '#2a1418'; g2.fillText(line, bx + tw / 2, 41); }  // 무대 위
   if (g.phase === 'join') { const ids = [...new Set(acts.filter(a => a.kind === 'join' && a.gid).map(a => a.gid))].slice(0, 8), n = ids.length;
     ids.forEach((id, i) => hallFig(g2, id, 280 + (i - (n - 1) / 2) * Math.min(26, 170 / Math.max(1, n)), 152, 58)); g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(`${W.S} 입장!`, 280, 172); }
   else if (g.phase === 'result') { const pairs = won.filter(x => x.w).slice(0, 4), n = pairs.length;
     pairs.forEach((p, i) => { const cx = 280 + (i - (n - 1) / 2) * 50, h = n > 2 ? 56 : 76; hallFig(g2, p.gid, cx - 12, 152, h); hallFig(g2, p.w, cx + 12, 152, h); g2.font = '12px sans-serif'; g2.fillText('💘', cx, 152 - h - 2); });
-    g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(n ? `계약 ${n}건 성립!` : '계약 없음', 280, 172); }
+    g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(n ? (F ? `커플 ${n}쌍 탄생!` : `계약 ${n}건 성립!`) : (F ? '낙찰 없음' : '계약 없음'), 280, 172); }
   else { const walk = sold ? Math.min(1, Math.max(0, (e - 300) / 900)) : 0;
     hallFig(g2, c.gid, sold ? 280 - walk * 22 : 280, 152, 92);
     if (sold) { hallFig(g2, w.w, 400 - walk * 98, 152 + (1 - walk) * 26, 92 - (1 - walk) * 10); if (walk >= 1) { g2.font = `${14 + Math.sin(now / 200) * 2}px sans-serif`; g2.fillText('💘', 280, 98); } }
     // 어필 말풍선
     const pr = (() => { const x = aucDoc(c.gid); return x && /^🎤 /.test(x.msg || '') ? x.msg.slice(3) : ''; })();
     if (pr && !sold) { g2.font = '10px "Do Hyeon", sans-serif'; const tw = g2.measureText(pr).width + 16; g2.fillStyle = '#fff4ea'; g2.beginPath(); g2.roundRect(280 - tw / 2, 44, tw, 18, 8); g2.fill(); g2.beginPath(); g2.moveTo(276, 62); g2.lineTo(284, 62); g2.lineTo(280, 68); g2.fill(); g2.fillStyle = '#2a1418'; g2.fillText(pr, 280, 57); }
-    g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(sold ? `${W.S} ${c.nick || ''} → ${W.M} ${w.wn}` : `${W.S} ${(g.cur | 0) + 1}호 · ${c.nick || ''}`, 280, 172); }
+    g2.fillStyle = '#ffd36a'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText(sold ? (F ? `${c.nick || ''} ♥ ${w.wn}` : `${W.S} ${c.nick || ''} → ${W.M} ${w.wn}`) : `${W.S} ${(g.cur | 0) + 1}호 · ${c.nick || ''}`, 280, 172); }
   // 객석(뒤에서부터 그려 앞줄이 겹치게) + 팻말
   const order = seatsUsed.map((d, i) => ({ d, i })).sort((a, b) => HSEATS[a.i][1] - HSEATS[b.i][1]);
   order.forEach(({ d, i }) => { const [x, base, s] = HSEATS[i], bid = best[d.id] != null; if ((sold && d.id === w.w && e > 300) || (g.phase === 'result' && won.some(q => q.w === d.id))) { hallBack(g2, null, x, base, s, false); return; }   /* 낙찰자는 무대로 올라가서 빈 의자 */ hallBack(g2, d, x, base, s, bid);
-    if (g.phase === 'tie' && ties.some(x => x.gid === d.id)) { const ti = ties.findIndex(x => x.gid === d.id), on = ti === tCur; hallPaddle(g2, x, base, s, top, on, on ? 1 : 0);
+    if (g.phase === 'tie' && ties.some(x => x.gid === d.id)) { const ti = ties.findIndex(x => x.gid === d.id), on = ti === tCur; hallPaddle(g2, x, base, s, AS(top), on, on ? 1 : 0);
       if (on) { g2.strokeStyle = tK >= 1 ? '#7ee08a' : '#ffd36a'; g2.lineWidth = 2.5; g2.beginPath(); g2.arc(x + 10 * s, base - 90 * s, 16 * s + Math.sin(now / 90) * 2, 0, 7); g2.stroke(); } }
-    else if (g.phase === 'bid' && bid) { const fresh = nowMs - (lastAt[d.id] || 0) < 1500, gold = d.id === leader; hallPaddle(g2, x, base, s, best[d.id], gold, fresh || gold ? 1 : 0);
+    else if (g.phase === 'bid' && bid) { const fresh = nowMs - (lastAt[d.id] || 0) < 1500, gold = d.id === leader; hallPaddle(g2, x, base, s, AS(best[d.id]), gold, fresh || gold ? 1 : 0);
       if (gold && AUCS.flashGid === d.id && now - AUCS.flashAt < 600) { g2.strokeStyle = `rgba(255,211,106,${1 - (now - AUCS.flashAt) / 600})`; g2.lineWidth = 2; g2.beginPath(); g2.arc(x + 10 * s, base - 90 * s, 14 * s + (now - AUCS.flashAt) / 25, 0, 7); g2.stroke(); } }
-    if (sold && d.id === w.w && e < 300) hallPaddle(g2, x, base, s, w.v, true, 1); });
+    if (sold && d.id === w.w && e < 300) hallPaddle(g2, x, base, s, AS(w.v), true, 1); });
   if (!seatsUsed.length) { g2.fillStyle = '#e8c8b866'; g2.font = '10px "Do Hyeon", sans-serif'; g2.fillText('객석이 비어 있어요', 280, 250); }
   // 막판 외침
   if (g.phase === 'bid' && top && left >= 1 && left <= 3) { const call = ['', '둘…!', '하나…', '더 없나요?'][left]; g2.font = `${26 + (1 - ((nowMs / 1000) % 1)) * 6}px "Do Hyeon", sans-serif`; g2.lineWidth = 5; g2.strokeStyle = '#2a0610'; g2.strokeText(`🔨 ${call}`, 280, 210); g2.fillStyle = '#ff5a4a'; g2.fillText(`🔨 ${call}`, 280, 210); }
   g2.setTransform(1, 0, 0, 1, 0, 0);
   // ---- 글자 칸 ----
   const ft = AUCQ('.ft'), ovl = AUCQ('.ovl');
-  if (g.phase === 'join') { set('.lot', `오늘의 ${W.S} 모집`); ft.className = 'ft'; set('.ft', `📱 ${side === 'f' ? '여성' : '남성'} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${side === 'f' ? '남성' : '여성'} 손님은 칩으로 입찰 (칩 = 기본 ${g.base | 0} + 술 1잔당 ${g.per | 0})`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
-  if (g.phase === 'result') { set('.lot', '오늘의 계약'); ft.className = 'ft'; const n = won.filter(x => x.w).length; set('.ft', n ? `📜 오늘의 계약 ${n}건! ${won.filter(x => x.w).map(x => `${x.nick} → ${W.M} ${x.wn}`).join(' · ')}` : '함께해 주셔서 고마워요'); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  if (g.phase === 'join') { set('.lot', `오늘의 ${W.S} 모집`); ft.className = 'ft'; set('.ft', F ? `📱 ${side === 'f' ? '여성' : '남성'} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${side === 'f' ? '남성' : '여성'} 손님은 1인 ${A(g.fund)} 가상자금으로 입찰 · 입찰한 금액은 낙찰 못 해도 안 돌아와요!` : `📱 ${side === 'f' ? '여성' : '남성'} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${side === 'f' ? '남성' : '여성'} 손님은 칩으로 입찰 (칩 = 기본 ${g.base | 0} + 술 1잔당 ${g.per | 0})`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  if (g.phase === 'result') { set('.lot', F ? '오늘의 커플' : '오늘의 계약'); ft.className = 'ft'; const n = won.filter(x => x.w).length; set('.ft', n ? (F ? `🎄 오늘의 커플 ${n}쌍! ${won.filter(x => x.w).map(x => `${x.nick} ♥ ${x.wn}`).join(' · ')}` : `📜 오늘의 계약 ${n}건! ${won.filter(x => x.w).map(x => `${x.nick} → ${W.M} ${x.wn}`).join(' · ')}`) : '함께해 주셔서 고마워요'); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
   set('.lot', `${W.S} ${(g.cur | 0) + 1}호 · ${(g.cur | 0) + 1}/${cands.length}`);
-  if (g.phase === 'tie') { ft.className = 'ft call'; set('.ft', tK < 1 ? `🎰 ${top}칩 동점 ${ties.length}명! 선 사장이 룰렛을 돌려요…` : `🎉 ${g.twn}님 당첨!`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
-  if (g.phase === 'bid') { const call = top && left <= 3 && left >= 1; ft.className = 'ft' + (call ? ' call' : ''); set('.ft', call ? `🔨 ${['', '둘…!', '하나…', '더 없나요?'][left]}  (최고 ${top}칩 · 👑 ${leaderNick})` : `📱 휴대폰에서 칩으로 입찰 → 객석에서 내 팻말이 번쩍! · 막판에 부르면 5초 연장 · 칩은 술 1잔당 ${g.per | 0}개`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  if (g.phase === 'tie') { ft.className = 'ft call'; set('.ft', tK < 1 ? `🎰 ${A(top)} 동점 ${ties.length}명! 선 사장이 룰렛을 돌려요…` : `🎉 ${g.twn}님 당첨!`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
+  if (g.phase === 'bid') { const call = top && left <= 3 && left >= 1; ft.className = 'ft' + (call ? ' call' : ''); set('.ft', call ? `🔨 ${['', '둘…!', '하나…', '더 없나요?'][left]}  (최고 ${A(top)} · 👑 ${leaderNick})` : F ? `📱 휴대폰에서 금액을 써서 입찰 → 객석에서 내 팻말이 번쩍! · 막판에 부르면 5초 연장 · 입찰한 금액은 안 돌아와요` : `📱 휴대폰에서 칩으로 입찰 → 객석에서 내 팻말이 번쩍! · 막판에 부르면 5초 연장 · 칩은 술 1잔당 ${g.per | 0}개`); if (ovl.innerHTML) ovl.innerHTML = ''; return; }
   // 낙찰/유찰
-  ft.className = 'ft'; set('.ft', sold ? `🔨 땅! 땅! 땅! 계약 성립 · ${W.M}의 말씀은 곧 법!` : `이번엔 입찰이 없었어요 · 다음 ${W.S}로`);
+  ft.className = 'ft'; set('.ft', sold ? (F ? `🔨 땅! 땅! 땅! PICK! · ${c.nick || ''}님과 ${w.wn}님은 다음 타임 함께!` : `🔨 땅! 땅! 땅! 계약 성립 · ${W.M}의 말씀은 곧 법!`) : `이번엔 입찰이 없었어요 · 다음 ${W.S}로`);
   const ck = sold && e > 1600 ? 'C' + G3.pk : ''; if (ovl.dataset.k !== ck) { ovl.dataset.k = ck;
-    ovl.innerHTML = ck ? `<div class="contract"><div class="ch">📜 ${W.D}</div><div class="cr"><span>${W.S}</span><b>${esc3(c.nick || '')}</b></div><div class="cr"><span>${W.M}</span><b>${esc3(w.wn)}</b></div><div class="cr"><span>계약금</span><b>${w.v}칩</b></div><div class="cr"><span>계약 조건</span><b>${esc3(N.aucRule(g, w.rule))}</b></div><div class="cr"><span>계약 시간</span><b>${esc3(g.term || '오늘 밤')}</b></div><div class="seal">낯선</div></div>` : ''; } }
+    ovl.innerHTML = ck && F ? `<div class="contract"><div class="ch">${W.D}</div><div class="cr"><span>참가자</span><b>${esc3(c.nick || '')}</b></div><div class="cr"><span>PICK</span><b>${esc3(w.wn)}</b></div><div class="cr"><span>낙찰가</span><b>${A(w.v)}</b></div><div class="cr"><span>함께</span><b>${esc3(g.term || '다음 타임')}</b></div><div class="seal">낯선</div></div>` : ck ? `<div class="contract"><div class="ch">📜 ${W.D}</div><div class="cr"><span>${W.S}</span><b>${esc3(c.nick || '')}</b></div><div class="cr"><span>${W.M}</span><b>${esc3(w.wn)}</b></div><div class="cr"><span>계약금</span><b>${w.v}칩</b></div><div class="cr"><span>계약 조건</span><b>${esc3(N.aucRule(g, w.rule))}</b></div><div class="cr"><span>계약 시간</span><b>${esc3(g.term || '오늘 밤')}</b></div><div class="seal">낯선</div></div>` : ''; } }
 (function g3loop(){ try { g3tick(); const now = performance.now();
   G3.av.forEach(av => { const h = av.hop; if (h && now >= h.t0) { const k = Math.min(1, (now - h.t0) / h.dur), s = k * k * (3 - 2 * k); av.x = h.x0 + (h.x1 - h.x0) * s; av.z = h.z0 + (h.z1 - h.z0) * s; av.y = Math.sin(Math.PI * k) * h.h; if (k >= 1) { av.hop = null; av.y = 0; if (av.home) { g3drop(av); return; } } }
     av.grp.position.set(av.x, av.y + (av.lift || 0), av.z); const p = av.grp.position;   // lift: 노예팅 무대 위 av.grp.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) * .85;

@@ -3,111 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>낯선 반짝 소개팅 지원서</title>
-<meta name="description" content="대구 교동 혼술바 낯선 · 토요일 밤 반짝 소개팅 지원서 (남녀 8:8, 25~35세)">
+<title>낯선 CHRISTMAS PICK ME UP PARTY 지원서</title>
+<meta name="description" content="대구 교동 혼술바 낯선 · 크리스마스 PICK ME UP 파티 지원서 (25~35세 싱글 남녀 각 10명)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root { --bg:#160a0d; --card:#24121a; --line:#3d2230; --pink:#ff6e96; --red:#e82846; --gold:#ffe178; --text:#f6eef1; --sub:#c9aab6; }
+:root { --bg:#0c1210; --card:#15201b; --line:#2a3d33; --red:#e8323f; --green:#2fae6a; --gold:#ffd870; --text:#f4f1ea; --sub:#b8c4bc; }
 * { box-sizing:border-box; }
 html,body { margin:0; background:var(--bg); color:var(--text); font-family:Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif; -webkit-font-smoothing:antialiased; }
-body { background:radial-gradient(1200px 500px at 50% -120px,#4a1424 0%,var(--bg) 60%) no-repeat, var(--bg); min-height:100vh; }
-.wrap { max-width:480px; margin:0 auto; padding:28px 18px 60px; }
-.hero { text-align:center; padding:12px 0 18px; }
-.heart { font-size:34px; color:var(--pink); line-height:1; }
-.hero h1 { margin:10px 0 4px; font-size:30px; font-weight:800; letter-spacing:-0.5px; }
-.hero .when { color:var(--gold); font-weight:700; font-size:17px; }
-.hero p { color:var(--sub); font-size:14px; line-height:1.6; margin:12px 0 0; }
-.chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:14px; }
-.chip { border:1px solid var(--line); background:#1d0e14; color:var(--text); border-radius:999px; padding:6px 11px; font-size:13px; }
+body { background:radial-gradient(1100px 520px at 50% -140px,#5a1018 0%,#1a1412 45%,var(--bg) 70%) no-repeat, var(--bg); min-height:100vh; }
+.snow { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+.snow i { position:absolute; top:-10px; color:#fff; opacity:.55; animation:fall linear infinite; font-style:normal; }
+@keyframes fall { to { transform:translateY(105vh) translateX(20px); } }
+@media (prefers-reduced-motion: reduce) { .snow { display:none; } }
+.wrap { position:relative; z-index:1; max-width:480px; margin:0 auto; padding:28px 18px 60px; }
+.hero { text-align:center; padding:8px 0 16px; }
+.tree { font-size:38px; line-height:1; }
+.hero .tag { color:var(--gold); font-size:13px; font-weight:700; letter-spacing:2px; margin-top:10px; }
+.hero h1 { margin:6px 0 4px; font-size:31px; font-weight:900; letter-spacing:-0.5px; line-height:1.15; }
+.hero h1 em { font-style:normal; color:var(--red); }
+.hero .when { color:var(--gold); font-weight:700; font-size:16px; margin-top:8px; }
+.hero p { color:var(--sub); font-size:14.5px; line-height:1.65; margin:12px 0 0; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 16px; margin-top:16px; }
 .card h2 { font-size:16px; margin:0 0 12px; }
-label.f { display:block; font-size:13px; color:var(--sub); margin:14px 0 6px; }
-label.f b { color:var(--pink); }
-input[type=text], input[type=tel], select, textarea { width:100%; background:#140a0e; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:13px 12px; font-size:16px; font-family:inherit; outline:none; }
-input:focus, select:focus { border-color:var(--pink); }
-.seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.seg button, .round { background:#140a0e; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:13px 10px; font-size:15px; font-family:inherit; cursor:pointer; }
-.seg button.on, .round.on { border-color:var(--pink); background:#3a1222; box-shadow:0 0 0 1px var(--pink) inset; }
-.rounds { display:grid; gap:8px; }
-.round { text-align:left; display:flex; justify-content:space-between; align-items:center; }
-.round small { color:var(--sub); font-size:12px; }
-.photo { display:flex; gap:12px; align-items:center; }
-.photo .prev { width:84px; height:104px; border-radius:12px; background:#140a0e center/cover no-repeat; border:1px dashed var(--line); flex:none; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:24px; }
-.photo .btn2 { background:#140a0e; border:1px solid var(--line); color:var(--text); border-radius:12px; padding:11px 14px; font-size:14px; cursor:pointer; }
-.hint { color:var(--sub); font-size:12px; line-height:1.55; margin-top:6px; }
-.agree { display:flex; gap:10px; align-items:flex-start; margin-top:4px; font-size:14px; line-height:1.5; }
-.agree input { width:22px; height:22px; accent-color:var(--pink); flex:none; margin-top:1px; }
-details { margin-top:10px; background:#140a0e; border-radius:12px; padding:10px 12px; font-size:12.5px; color:var(--sub); line-height:1.65; }
-details summary { cursor:pointer; color:var(--text); font-size:13px; }
-.submit { width:100%; margin-top:20px; background:linear-gradient(90deg,var(--red),var(--pink)); color:#fff; border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:800; font-family:inherit; cursor:pointer; }
-.submit:disabled { opacity:.5; }
-.err { color:#ff8fa8; font-size:13px; margin-top:10px; min-height:18px; text-align:center; }
-.done { text-align:center; padding:40px 10px; }
-.done .big { font-size:46px; }
-.done h2 { margin:14px 0 8px; }
-.done p { color:var(--sub); line-height:1.7; font-size:14px; }
-.foot { text-align:center; color:var(--sub); font-size:12px; margin-top:26px; line-height:1.7; }
-.foot a { color:var(--pink); text-decoration:none; }
-.deposit { margin-top:6px; border:2px solid var(--pink); background:linear-gradient(160deg,#4a1426,#2a0f18); box-shadow:0 6px 24px rgba(255,110,150,.18); }
-.deposit .dtitle { font-size:22px; font-weight:800; color:#fff; text-align:center; }
-.deposit p { text-align:center; font-size:15px; line-height:1.6; margin:8px 0 10px; }
-.deposit p b, .deposit li b { color:var(--gold); }
-.deposit ul { margin:0; padding:0; list-style:none; font-size:14.5px; line-height:1.9; }
-.deposit .must { margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:rgba(0,0,0,.28); border:1px solid rgba(255,110,150,.45); }
-.deposit .must div { font-size:16px; line-height:1.55; padding:7px 0; border-top:1px dashed rgba(255,255,255,.15); }
-.deposit .must div:first-child { border-top:0; }
-.deposit .must b { color:var(--gold); font-size:18px; font-weight:800; }
-.deposit .must small { display:block; margin-top:2px; font-size:14px; color:#f3d6de; }
-.acct { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#140a0e; border-radius:12px; padding:12px; margin-top:10px; }
-.acct small { display:block; color:var(--sub); font-size:12px; }
-.acct b { display:block; font-size:15px; letter-spacing:-.2px; white-space:nowrap; }
-.acct > div { min-width:0; }
-.acct span { color:var(--gold); font-size:13px; }
-.acct button { background:var(--pink); color:#fff; border:0; border-radius:10px; padding:10px 12px; font-size:14px; font-weight:700; font-family:inherit; white-space:nowrap; cursor:pointer; }
-.notice { margin-top:6px; }
+.pick { border:2px solid var(--gold); background:linear-gradient(160deg,#3a2a0e,#1c1810); }
+.pick .ptitle { font-size:21px; font-weight:900; text-align:center; color:#fff; }
+.pick .ptitle b { color:var(--gold); }
+.pick p { font-size:14.5px; line-height:1.65; margin:10px 0 0; }
+.pick ul { margin:10px 0 0; padding:0; list-style:none; font-size:14px; line-height:1.75; }
+.pick li b { color:var(--gold); }
 .ni { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px solid var(--line); font-size:14.5px; line-height:1.55; }
 .ni:first-of-type { border-top:0; }
 .ni span { font-size:20px; width:26px; text-align:center; flex:none; }
 .ni b { color:var(--gold); font-size:15.5px; }
+.tt { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:14.5px; line-height:1.5; }
+.tt div:nth-child(odd) { color:var(--gold); font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tt .main { color:#fff; font-weight:800; }
+.must { margin-top:4px; padding:12px 14px; border-radius:12px; background:rgba(232,50,63,.12); border:1px solid rgba(232,50,63,.5); }
+.must div { font-size:15px; line-height:1.55; padding:6px 0; border-top:1px dashed rgba(255,255,255,.15); }
+.must div:first-child { border-top:0; }
+.must b { color:var(--gold); }
+.acct { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#0f1713; border-radius:12px; padding:12px; margin-top:10px; }
+.acct small { display:block; color:var(--sub); font-size:12px; }
+.acct b { display:block; font-size:15px; white-space:nowrap; }
+.acct > div { min-width:0; }
+.acct button { background:var(--red); color:#fff; border:0; border-radius:10px; padding:10px 12px; font-size:14px; font-weight:700; font-family:inherit; white-space:nowrap; cursor:pointer; }
+label.f { display:block; font-size:13px; color:var(--sub); margin:14px 0 6px; }
+label.f b { color:var(--red); }
+input[type=text], input[type=tel], select { width:100%; background:#0f1713; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:13px 12px; font-size:16px; font-family:inherit; outline:none; }
+input:focus, select:focus { border-color:var(--gold); }
+.seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.seg button, .round { background:#0f1713; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:13px 10px; font-size:15px; font-family:inherit; cursor:pointer; }
+.seg button.on, .round.on { border-color:var(--gold); background:#2e2812; box-shadow:0 0 0 1px var(--gold) inset; }
+.rounds { display:grid; gap:8px; }
+.round { text-align:left; display:flex; justify-content:space-between; align-items:center; }
+.round small { color:var(--sub); font-size:12px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.demo { background:#3a2a00; color:var(--gold); text-align:center; font-size:12px; padding:6px; }
+.photo { display:flex; gap:12px; align-items:center; }
+.photo .prev { width:84px; height:104px; border-radius:12px; background:#0f1713 center/cover no-repeat; border:1px dashed var(--line); flex:none; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:24px; cursor:pointer; }
+.photo .btn2 { background:#0f1713; border:1px solid var(--line); color:var(--text); border-radius:12px; padding:11px 14px; font-size:14px; cursor:pointer; font-family:inherit; }
+.hint { color:var(--sub); font-size:12px; line-height:1.55; margin-top:6px; }
+.price { margin-top:12px; padding:12px; border-radius:12px; background:#0f1713; text-align:center; font-size:15px; }
+.price b { color:var(--gold); font-size:20px; }
+.agree { display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.5; }
+.agree input { width:22px; height:22px; accent-color:var(--red); flex:none; margin-top:1px; }
+details { margin-top:10px; background:#0f1713; border-radius:12px; padding:10px 12px; font-size:12.5px; color:var(--sub); line-height:1.65; }
+details summary { cursor:pointer; color:var(--text); font-size:13px; }
+.submit { width:100%; margin-top:20px; background:linear-gradient(90deg,#b81e2c,var(--red)); color:#fff; border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:800; font-family:inherit; cursor:pointer; }
+.submit:disabled { opacity:.5; }
+.err { color:#ff9aa3; font-size:13px; margin-top:10px; min-height:18px; text-align:center; }
+.done { text-align:center; padding:40px 10px; }
+.done .big { font-size:46px; }
+.done p { color:var(--sub); line-height:1.7; font-size:14px; }
+.foot { text-align:center; color:var(--sub); font-size:12px; margin-top:26px; line-height:1.7; }
+.foot a, .done a { color:var(--gold); text-decoration:none; }
+.demo { position:relative; z-index:2; background:#3a2a00; color:var(--gold); text-align:center; font-size:12px; padding:6px; }
 .empty { color:var(--sub); font-size:14px; text-align:center; padding:8px 0; line-height:1.6; }
 </style>
 </head>
 <body>
+<div class="snow" id="snow"></div>
 <div id="demoBar" class="demo" hidden>연습 모드 · 이 기기에만 저장되고 실제로 접수되지 않아요</div>
 <div class="wrap">
   <div class="hero">
-    <div class="heart">♥</div>
-    <h1>낯선 반짝 소개팅</h1>
-    <div class="when">매주 토요일 밤 7시 ~ 9시 · 남녀 8 : 8</div>
+    <div class="tree">🎄🍸</div>
+    <div class="tag">NOTSUN CHRISTMAS</div>
+    <h1>PICK ME UP<br><em>PARTY</em></h1>
+    <div class="when">12월 24일(목) 밤 8시 ~ 11시</div>
+    <p>"낯선 공간에서 가장 설레는 픽을 해보세요!"<br>나만의 아바타로 입장하고, 120인치 스크린과 모바일로 소통하는<br>혼술바 '낯선'에서 싱글 남녀 20명만을 위한<br>프라이빗 크리스마스 파티를 엽니다.</p>
   </div>
 
-  <div class="card deposit">
-    <div class="dtitle">🚫 노쇼는 안 돼요!</div>
-    <p>단체 소개팅인 만큼 노쇼 방지를 위해<br><b>참가비 25,000원</b>을 예약금으로 받고 있어요!</p>
+  <div class="card pick">
+    <div class="ptitle">🎯 <b>PICK ME UP</b>이란?</div>
+    <p>사전 또는 현장에서 지원한 참가자가 짧은 자기소개를 하면, 마음에 드는 상대에게 <b style="color:var(--gold)">원하는 금액으로 모바일 입찰(픽)</b>을 하는 매칭 코너예요. 입찰 금액은 자유예요!</p>
     <ul>
-      <li>🍸 칵테일 계산은 참가비에서 차감돼요!</li>
-      <li>↩️ 환불은 소개팅 일정 <b>5일 전 취소 시에만</b> 가능합니다!</li>
+      <li>📢 직접 나설지는 <b>자율</b>이에요. 아래 지원서에서 '직접 나서기 / 입찰만 하기'를 골라 주세요.</li>
+      <li>📢 가장 높은 금액을 제시해 낙찰된 파트너와 <b>다음 타임에 함께</b>할 수 있어요.</li>
+      <li>💰 참가자 1명당 <b>가상자금 100만 원</b>을 드려요. (실제 돈이 아니에요!)</li>
+      <li>⚠️ 입찰에 쓴 금액은 <b>낙찰받지 못해도 돌려드리지 않아요.</b> 다음 입찰에 다시 쓸 수 없으니 신중하게 입찰하세요!</li>
+      <li>🔁 남은 자금이 있으면 <b>다음 경매에도 계속 참여</b>할 수 있어요!</li>
     </ul>
+  </div>
+
+  <div class="card">
+    <h2>📌 파티 안내</h2>
+    <div class="ni"><span>📅</span><div><b>일시</b><br>2026년 12월 24일(목)<br>밤 8시 ~ 11시 (3시간)</div></div>
+    <div class="ni"><span>📍</span><div><b>장소</b><br>대구광역시 중구 교동4길 33-20 1층, 혼술바 낯선<br><small style="color:var(--sub)">바로 옆 유료주차장</small></div></div>
+    <div class="ni"><span>👥</span><div><b>모집</b><br>25세 ~ 35세 싱글 남녀 각 10명 (총 20명)</div></div>
+    <div class="ni"><span>🍸</span><div><b>참가비</b> (시그니처 칵테일 3잔 포함)<br>남성 50,000원 / 여성 40,000원<br>✨ 여성분은 친구와 동반 신청 시 5,000원 할인 (35,000원)</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🥂 타임테이블</h2>
+    <div class="tt">
+      <div>20:00 ~ 20:45</div><div>입장 &amp; 첫 만남 토크</div>
+      <div>20:45 ~ 21:30</div><div>1차 로테이션</div>
+      <div>21:30 ~ 22:00</div><div class="main">메인 이벤트 'PICK ME UP' (모바일 경매)</div>
+      <div>22:00 ~ 23:00</div><div>자유 로테이션</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💡 참여 방법</h2>
     <div class="must">
-      <div>📢 신청과 함께 <b>반드시 입금</b> 부탁드립니다!<br><small>신청만 해 주시면 예약에서 제외되는 점 양해 부탁드려요.</small></div>
-      <div>📢 파티 일정 <b>1일 전</b> <b>확정 문자</b>를 보내드립니다!</div>
-      <div>📢 <b>별도의 레크리에이션 진행은 없어요!</b></div>
+      <div>1. 아래 지원서를 작성해 주세요.</div>
+      <div>2. 성비와 연령을 확인한 뒤 <b>개별 확정 안내 문자</b>를 보내드려요.</div>
+      <div>📢 <b>참가비 입금이 완료되어야 확정</b>돼요!</div>
     </div>
     <div class="acct">
-      <div><small>참가비 계좌</small><b>기업은행 153-137823-04-011</b><span>김승국 · 25,000원</span></div>
+      <div><small>참가비 계좌</small><b>기업은행 153-137823-04-011</b><small>김승국</small></div>
       <button type="button" id="copyAcct">계좌 복사</button>
     </div>
-  </div>
-
-  <div class="card notice">
-    <h2>📢 공지</h2>
-    <div class="ni"><span>📍</span><div><b>장소</b><br>대구광역시 중구 교동4길 33-20 1층, 혼술바 낯선</div></div>
-    <div class="ni"><span>🕖</span><div><b>시간</b><br>매주 토요일 오후 7시 ~ 오후 9시 (날짜를 골라 지원)</div></div>
-    <div class="ni"><span>🎂</span><div><b>나이</b><br>25세 ~ 35세</div></div>
-    <div class="ni"><span>👥</span><div><b>인원</b><br>남 8명, 여 8명 (8 : 8)</div></div>
-    <div class="ni"><span>🍸</span><div><b>가격</b><br>참가비(예약금) 25,000원! 자기가 마신 칵테일은 참가비에서 차감!<br>대신 1시간에 1잔은 필수!</div></div>
   </div>
 
   <form id="form" novalidate>
@@ -128,16 +153,32 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
         <div><label class="f" for="height">키(cm) <b>*</b></label>
           <input id="height" type="text" inputmode="numeric" maxlength="3" placeholder="예) 170"></div>
       </div>
-      <div class="hint">25세 ~ 35세만 지원할 수 있어요.</div>
+      <div class="hint">25세 ~ 35세 싱글만 지원할 수 있어요.</div>
       <label class="f" for="mbti">MBTI <b>*</b></label>
       <select id="mbti"></select>
       <label class="f" for="phone">연락처 <b>*</b></label>
       <input id="phone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000">
-      <div class="hint">승인 안내 문자를 이 번호로 보내드려요.</div>
+      <div class="hint">확정 안내 문자를 이 번호로 보내드려요.</div>
     </div>
 
     <div class="card">
-      <h2>3. 본인 사진 <span style="font-weight:400;color:var(--sub);font-size:13px">(잘 나온 사진으로 부탁드려요!)</span></h2>
+      <h2>3. PICK ME UP 어떻게 참여할까요? <b style="color:var(--red)">*</b></h2>
+      <div class="seg" id="auction"><button type="button" data-v="1">🎤 직접 나서기</button><button type="button" data-v="0">💰 입찰만 하기</button></div>
+      <div class="hint">🎤 직접 나서기: 무대에서 짧은 자기소개를 하고, 이성 참가자들이 나를 두고 입찰해요.<br>💰 입찰만 하기: 무대에 서지 않고, 가상자금 100만 원으로 이성 참가자에게 입찰만 해요.<br>직접 나서도 이성 참가자 차례에는 입찰할 수 있어요.</div>
+    </div>
+
+    <div class="card" id="friendCard" hidden>
+      <h2>4. 친구와 동반 신청 <span style="font-weight:400;color:var(--sub);font-size:13px">(여성분만)</span></h2>
+      <label class="agree"><input id="withFriend" type="checkbox"><span>친구와 함께 신청해요 (각 5,000원 할인)</span></label>
+      <div id="friendBox" hidden>
+        <label class="f" for="friend">같이 오는 친구 이름 <b>*</b></label>
+        <input id="friend" type="text" maxlength="20" placeholder="친구 이름">
+        <div class="hint">친구도 이 지원서를 따로 작성해 주세요. 서로의 이름을 적으면 함께 확인해요.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span id="phNo">4</span>. 본인 사진 <span style="font-weight:400;color:var(--sub);font-size:13px">(잘 나온 사진으로 부탁드려요!)</span></h2>
       <div class="photo">
         <div class="prev" id="prev">＋</div>
         <div>
@@ -146,35 +187,36 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
         </div>
       </div>
       <input id="file" type="file" accept="image/*" hidden>
+      <div class="price" id="price" hidden></div>
     </div>
 
     <div class="card">
-      <h2>4. 개인정보 수집·이용 동의서</h2>
+      <h2><span id="agNo">5</span>. 개인정보 수집·이용 동의서</h2>
       <details open>
         <summary>동의서 내용</summary>
-        혼술바 낯선(이하 '낯선')은 평일 소개팅 참가 신청을 받기 위해 아래와 같이 개인정보를 수집·이용합니다.<br><br>
-        1. 수집 목적: 소개팅 참가자 선정, 참가 승인 안내(문자 발송)<br>
-        2. 수집 항목: 이름, 성별, 나이, 키, MBTI, 연락처, 본인 사진<br>
-        3. 보관 기간: 해당 회차 종료 후 30일 이내 파기(승인되지 않은 지원서도 같은 기간 안에 파기)<br>
-        4. 동의 거부 권리: 동의하지 않을 수 있으며, 이 경우 소개팅에 지원할 수 없습니다.<br>
+        혼술바 낯선(이하 '낯선')은 크리스마스 파티 참가 신청을 받기 위해 아래와 같이 개인정보를 수집·이용합니다.<br><br>
+        1. 수집 목적: 파티 참가자 선정, 확정 안내(문자 발송)<br>
+        2. 수집 항목: 이름, 성별, 나이, 키, MBTI, 연락처, 본인 사진, 무대(경매) 참여 여부, 동반 친구 이름<br>
+        3. 보관 기간: 파티 종료 후 30일 이내 파기(확정되지 않은 지원서도 같은 기간 안에 파기)<br>
+        4. 동의 거부 권리: 동의하지 않을 수 있으며, 이 경우 파티에 지원할 수 없습니다.<br>
         5. 제3자 제공: 수집한 정보는 다른 참가자나 외부에 제공하지 않습니다.<br>
-        6. 촬영·게시: 소개팅 현장의 영상·사진이 낯선 인스타그램 등 홍보에 게시될 수 있으며, 참가자 얼굴은 모자이크 처리합니다.<br>
+        6. 촬영·게시: 파티 현장의 영상·사진이 낯선 인스타그램 등 홍보에 게시될 수 있으며, 참가자 얼굴은 모자이크 처리합니다.<br>
         7. 문의·삭제 요청: 인스타그램 @_notsun_daegu 로 연락 주시면 바로 삭제해 드립니다.
       </details>
-      <label class="agree" style="margin-top:12px"><input id="agree" type="checkbox"><span>위 내용(촬영·게시 포함)을 확인했으며 개인정보 수집·이용에 동의합니다. <b style="color:var(--pink)">(필수)</b></span></label>
-      <label class="agree" style="margin-top:10px"><input id="agreeRule" type="checkbox"><span>참가비(예약금) 25,000원과 환불 규정(5일 전 취소 시에만 환불)을 확인했어요. <b style="color:var(--pink)">(필수)</b></span></label>
+      <label class="agree" style="margin-top:12px"><input id="agree" type="checkbox"><span>위 내용(촬영·게시 포함)을 확인했으며 개인정보 수집·이용에 동의합니다. <b style="color:var(--red)">(필수)</b></span></label>
+      <label class="agree" style="margin-top:10px"><input id="agreeRule" type="checkbox"><span>참가비와 <b>입금 완료 시 확정</b>되는 것을 확인했어요. <b style="color:var(--red)">(필수)</b></span></label>
     </div>
 
-    <button class="submit" id="submit" type="submit">지원서 보내기</button>
+    <button class="submit" id="submit" type="submit">🎄 지원서 보내기</button>
     <div class="err" id="err"></div>
   </form>
 
   <div class="done" id="done" hidden>
-    <div class="big">💌</div>
+    <div class="big">🎁</div>
     <h2>지원서가 접수됐어요</h2>
     <p id="doneMsg"></p>
-    <p>참가비(예약금) 25,000원 입금을 잊지 마세요!<br><b style="color:var(--gold)">기업은행 153-137823-04-011 김승국</b></p>
-    <p>승인 나시면 남겨 주신 번호로 문자 드릴게요!<br>궁금한 건 인스타 <a href="https://www.instagram.com/_notsun_daegu/" style="color:var(--pink)">@_notsun_daegu</a> 로 물어봐 주세요.</p>
+    <p>성비·연령을 확인한 뒤 남겨 주신 번호로 확정 안내 문자를 드릴게요!<br><b style="color:var(--gold)">참가비 입금이 완료되어야 확정</b>돼요.<br>기업은행 153-137823-04-011 김승국</p>
+    <p>궁금한 건 인스타 DM <a href="https://www.instagram.com/_notsun_daegu/">@_notsun_daegu</a> 로 물어봐 주세요.</p>
   </div>
 
   <div class="foot">낯선 · 대구 중구 교동4길 33-20 1층<br><a href="https://www.instagram.com/_notsun_daegu/">instagram @_notsun_daegu</a></div>
@@ -187,39 +229,52 @@ details summary { cursor:pointer; color:var(--text); font-size:13px; }
 <script src="sgt-common.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const S = { round: null, gender: null, photo: null };
+const S = { round: null, gender: null, auction: null, photo: null };
 if (SGT.DEMO) $('demoBar').hidden = false;
+
+// 눈
+for (let i = 0; i < 24; i++) { const s = document.createElement('i'); s.textContent = '•'; s.style.left = Math.random() * 100 + '%'; s.style.fontSize = (6 + Math.random() * 8) + 'px'; s.style.animationDuration = (7 + Math.random() * 9) + 's'; s.style.animationDelay = (-Math.random() * 14) + 's'; $('snow').appendChild(s); }
 
 const MBTI = ['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'];
 $('mbti').innerHTML = '<option value="">선택해 주세요</option>' + MBTI.map(m => `<option>${m}</option>`).join('') + '<option value="모름">잘 몰라요</option>';
 ['age', 'height'].forEach(k => $(k).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
-// 날짜
+// 날짜: 관리 화면에서 '크리스마스 파티'로 연 회차만
 (async () => {
   try {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const rs = (await SGT.openRounds()).filter(r => new Date(r.date + 'T00:00:00') >= today);
+    const rs = (await SGT.openRounds()).filter(r => r.event === 'xmas' && new Date(r.date + 'T00:00:00') >= today);
     if (!rs.length) { $('rounds').innerHTML = '<div class="empty">지금 모집 중인 날짜가 없어요.<br>인스타 공지를 확인해 주세요.</div>'; $('submit').disabled = true; return; }
-    $('rounds').innerHTML = rs.map(r => `<button type="button" class="round" data-d="${r.date}"><span>${SGT.dateLabel(r.date)} 밤 7시</span><small>${r.note ? r.note : ''}</small></button>`).join('');
+    $('rounds').innerHTML = rs.map(r => `<button type="button" class="round" data-d="${r.date}"><span>${SGT.dateLabel(r.date)} 밤 8시</span><small>${r.note ? r.note : ''}</small></button>`).join('');
     $('rounds').querySelectorAll('.round').forEach(b => b.onclick = () => { S.round = b.dataset.d; $('rounds').querySelectorAll('.round').forEach(x => x.classList.toggle('on', x === b)); });
     if (rs.length === 1) $('rounds').querySelector('.round').click();
   } catch (e) { $('rounds').innerHTML = '<div class="empty">날짜를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; }
 })();
 
-$('gender').querySelectorAll('button').forEach(b => b.onclick = () => { S.gender = b.dataset.v; $('gender').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+// 참가비 표시
+function showPrice() {
+  const fem = S.gender === 'f', fr = fem && $('withFriend').checked;
+  $('friendCard').hidden = !fem; $('friendBox').hidden = !fr;
+  $('phNo').textContent = fem ? '5' : '4'; $('agNo').textContent = fem ? '6' : '5';
+  if (!S.gender) { $('price').hidden = true; return; }
+  $('price').hidden = false;
+  $('price').innerHTML = `내 참가비 <b>${S.gender === 'm' ? '50,000' : fr ? '35,000' : '40,000'}원</b><br><small style="color:var(--sub)">시그니처 칵테일 3잔 포함</small>`;
+}
+const seg = (id, key) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { S[key] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); showPrice(); });
+seg('gender', 'gender'); seg('auction', 'auction');
+$('withFriend').onchange = showPrice;
 
 $('copyAcct').onclick = async () => {
   const t = '기업은행 153-137823-04-011 김승국';
   try { await navigator.clipboard.writeText(t); $('copyAcct').textContent = '복사됨!'; setTimeout(() => $('copyAcct').textContent = '계좌 복사', 1500); } catch (e) { prompt('계좌번호를 복사하세요', t); }
 };
 
-// 연락처 자동 하이픈
 $('phone').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').slice(0, 11);
   e.target.value = d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + '-' + d.slice(3) : d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4);
 });
 
-// 사진: 폰에서 긴 변 720px JPEG로 줄여 저장(약 100KB 안팎)
+// 사진: 폰에서 긴 변 720px JPEG로 줄여 저장
 $('pick').onclick = () => $('file').click();
 $('prev').onclick = () => $('file').click();
 $('file').onchange = async e => {
@@ -238,6 +293,7 @@ $('file').onchange = async e => {
 $('form').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = '';
   const name = $('name').value.trim(), age = +$('age').value, height = +$('height').value, mbti = $('mbti').value, phone = $('phone').value.trim();
+  const withFriend = S.gender === 'f' && $('withFriend').checked, friend = withFriend ? $('friend').value.trim() : '';
   const miss = [];
   if (!S.round) miss.push('참가 날짜');
   if (!name) miss.push('이름');
@@ -246,21 +302,23 @@ $('form').onsubmit = async e => {
   if (!(height >= 130 && height <= 220)) miss.push('키');
   if (!mbti) miss.push('MBTI');
   if (!/^01[016789]-\d{3,4}-\d{4}$/.test(phone)) miss.push('연락처');
+  if (S.auction === null) miss.push('참여 방법(직접 나서기/입찰만 하기)');
+  if (withFriend && !friend) miss.push('친구 이름');
   if (!S.photo) miss.push('사진');
   if (miss.length) { $('err').textContent = miss.join(', ') + '을(를) 확인해 주세요.'; return; }
   if (age < 25 || age > 35) { $('err').textContent = '25세 ~ 35세만 지원할 수 있어요.'; return; }
   if (!$('agree').checked) { $('err').textContent = '개인정보 수집·이용에 동의해야 지원할 수 있어요.'; return; }
-  if (!$('agreeRule').checked) { $('err').textContent = '참가비(예약금)·환불 규정 확인에 체크해 주세요.'; return; }
+  if (!$('agreeRule').checked) { $('err').textContent = '참가비·확정 안내 확인에 체크해 주세요.'; return; }
   $('submit').disabled = true; $('submit').textContent = '보내는 중…';
   try {
-    await SGT.submit({ round: S.round, name, gender: S.gender, age, height, mbti, phone, agree: true, agreeRule: true }, S.photo);
+    await SGT.submit({ round: S.round, name, gender: S.gender, age, height, mbti, phone, auction: S.auction === '1', friend, agree: true, agreeRule: true }, S.photo);
     $('form').hidden = true; $('done').hidden = false;
-    $('doneMsg').textContent = `${SGT.dateLabel(S.round)} 밤 7시 회차로 지원하셨어요.`;
+    $('doneMsg').textContent = `${SGT.dateLabel(S.round)} 크리스마스 파티로 지원하셨어요.`;
     window.scrollTo(0, 0);
   } catch (err) {
     console.error(err);
     $('err').textContent = '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.';
-    $('submit').disabled = false; $('submit').textContent = '지원서 보내기';
+    $('submit').disabled = false; $('submit').textContent = '🎄 지원서 보내기';
   }
 };
 </script>

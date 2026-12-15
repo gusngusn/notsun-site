@@ -180,20 +180,23 @@ input[type=text],input[type=email],input[type=password]{font:19px/1.2 "Do Hyeon"
       <div class="balcus" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <label class="f">경매 이름 <input id="gAucT" type="text" maxlength="12" value="노예팅"></label>
         <label class="f">무대에 오르는 쪽 <select id="gAucSide"><option value="m">남성 (여성이 입찰)</option><option value="f">여성 (남성이 입찰)</option></select></label>
+        <label class="f">입찰 방식 <select id="gAucMode"><option value="chip">🪙 칩 (술 주문으로 쌓임)</option><option value="fund">🎄 가상자금 (1인 고정 금액)</option></select></label>
+        <label class="f">1인 가상자금(원) <input id="gAucFund" type="number" min="1000" max="100000000" step="1000" value="1000000"></label>
         <label class="f">기본 칩 <input id="gAucBase" type="number" min="0" max="50" value="3"></label>
         <label class="f">술 1잔당 칩 <input id="gAucPer" type="number" min="0" max="10" value="1"></label>
         <label class="f">한 사람 입찰 시간(초) <input id="gAucSec" type="number" min="10" max="120" value="30"></label>
         <label class="f">계약 시간 <input id="gAucTerm" type="text" maxlength="10" value="30분"></label>
         <label class="f" style="grid-column:1/-1">계약 조건 <input id="gAucRule" type="text" maxlength="30" value="" placeholder="비워 두면 가벼운 조건 10개 중 랜덤 (예: 주인님 칭찬 3번 하기)"></label>
       </div>
-      <div class="gbtns"><button class="btn primary" id="gAuc" type="button">💘 경매 시작 (참가자 모집 60초)</button></div>
-      <p class="sub" style="margin:0">칩 = 기본 칩 + 오늘 '접수'한 술 잔 수 × 잔당 칩 (안주 제외). 낙찰되면 쓴 칩만큼 빠져요. 참가자는 최대 12명, 입찰은 가진 칩 안에서만 돼요.</p>
+      <div class="gbtns"><button class="btn" id="gAucXmas" type="button">🎄 PICK ME UP 설정 넣기</button><button class="btn primary" id="gAuc" type="button">💘 경매 시작 (참가자 모집 60초)</button></div>
+      <p class="sub" style="margin:0">칩 = 기본 칩 + 오늘 '접수'한 술 잔 수 × 잔당 칩 (안주 제외). 낙찰되면 쓴 칩만큼 빠져요. 참가자는 최대 12명, 입찰은 가진 칩 안에서만 돼요.<br>🎄 가상자금 방식: 한 사람당 정한 금액(기본 100만 원)으로 시작, 금액은 남은 돈 안에서 자유롭게 써서 입찰. 입찰한 금액은 낙찰 못 해도 빠지고, 남은 돈으로 다음 참가자에게도 계속 입찰해요(술 주문·칩과 상관없음, 계약 조건 없음).</p>
       <label class="f">밸런스 게임 질문 <select id="gBalQ"></select></label>
       <div class="balcus"><input id="gBalA" type="text" maxlength="16" placeholder="직접 쓰기: A"><input id="gBalB" type="text" maxlength="16" placeholder="B"></div>
       <label class="f">벌칙 (폭탄·벌칙 게임 공통) <input id="gMission" type="text" maxlength="24" value="" placeholder="비워 두면 벌칙 25개 중 랜덤"></label>
       <label style="display:flex;gap:8px;align-items:center;color:var(--muted);font-size:15px"><input id="gPrize" type="checkbox" style="width:20px;height:20px"> 우승자에게 쿠폰 자동 발급 (10초·OX·가위바위보·룰렛·경마 추첨 · 아래 '당첨 선물' 문구 사용)</label>
       <p class="sub" id="gState">진행 중인 게임이 없어요.</p>
       <button class="btn small" id="gStop" type="button" hidden>게임 그만하기</button>
+      <details class="pastbox" id="gLogBox" open><summary id="gLogSum">🏆 오늘 게임 결과 (사장님만 보여요)</summary><div class="list" id="gLog" style="margin-top:8px"><p class="sub" style="margin:0">오늘 끝난 게임이 아직 없어요.</p></div></details>
     </section>
 
     <section>
@@ -792,7 +795,11 @@ setInterval(() => { (ordersNow || []).filter(o => { const age = Date.now() - o.m
 var host = createGameHost(N, { id: 'owner-' + Math.random().toString(36).slice(2, 8), onState: () => {}, canHost: () => document.visibilityState === 'visible' });
 if (ownerSt) host.feed(ownerSt.game);   // 화면을 연 순간 이미 진행 중인 게임
 const G_LABEL = { bomb: '💣 폭탄 돌리기', ten: '⏱ 10초 맞추기', toast: '🥂 다 같이 건배', bal: '⚖️ 밸런스 게임', nun: '🙊 눈치게임', rou: '🎡 행운의 룰렛', race: '🏇 픽셀 경마', rps: '✊ 사장님과 가위바위보', ox: '⭕ OX 서바이벌' };
-function gUi(){ const g = host.game(); $('gStop').hidden = !g; if (!g && Date.now() < (typeof gMsgUntil === 'number' ? gMsgUntil : 0)) return; if (!g) { const ge = typeof ownerSt !== 'undefined' && ownerSt && ownerSt.gend, txt = ge && ge.ms && Date.now() - ge.ms < 120000 ? `진행 중인 게임이 없어요 · 방금 끝난 게임: ${ge.msg}` : '진행 중인 게임이 없어요.'; if ($('gState').textContent !== txt) $('gState').textContent = txt; return; } if (host.isHost()) { $('gState').textContent = host.state() + ' (이 화면을 켜 두세요)'; return; }
+// 12월 15일 사장님 "게임 끝나면 누가 1등 했는지 사장 폰에서": 오늘 끝난 게임 결과(최근 30판)를 최신 순으로 · 리모컨에만 표시
+let gLogK = ''; function gLogUi(){ const lg = (typeof ownerSt !== 'undefined' && ownerSt && ownerSt.glog) || [], k = lg.map(x => x.t + x.msg).join('|'); if (k === gLogK) return; gLogK = k;
+  $('gLogSum').textContent = `🏆 오늘 게임 결과 ${lg.length ? lg.length + '판 ' : ''}(사장님만 보여요)`;
+  $('gLog').innerHTML = lg.length ? lg.slice().reverse().map((x, i) => `<div class="bgline"${i === 0 ? ' style="color:var(--ink)"' : ''}>${escO(x.t)} · <b>${escO(x.msg)}</b></div>`).join('') : '<p class="sub" style="margin:0">오늘 끝난 게임이 아직 없어요.</p>'; }
+function gUi(){ try { gLogUi(); } catch (e) {} const g = host.game(); $('gStop').hidden = !g; if (!g && Date.now() < (typeof gMsgUntil === 'number' ? gMsgUntil : 0)) return; if (!g) { const ge = typeof ownerSt !== 'undefined' && ownerSt && ownerSt.gend, txt = ge && ge.ms && Date.now() - ge.ms < 120000 ? `진행 중인 게임이 없어요 · 방금 끝난 게임: ${ge.msg}` : '진행 중인 게임이 없어요.'; if ($('gState').textContent !== txt) $('gState').textContent = txt; return; } if (host.isHost()) { $('gState').textContent = host.state() + ' (이 화면을 켜 두세요)'; return; }
   $('gState').textContent = !g.host ? `${G_LABEL[g.type] || '게임'} · 진행할 기기를 찾는 중…` : /^screen/.test(g.host) ? `${G_LABEL[g.type] || '게임'} · 🎮 매장 스크린이 진행 중이에요 (리모컨은 꺼도 돼요)` : `${G_LABEL[g.type] || '게임'} · 다른 리모컨이 진행 중이에요`; }
 setInterval(gUi, 700);
 // 매시 정각 자동 게임: 켜기/끄기 + 다음 게임 고르기 (정각 10분 전에 이 폰으로 알림이 와요 · 안 고르면 순서대로)
@@ -829,13 +836,15 @@ N.BAL_QS.forEach((q, i) => { const o = document.createElement('option'); o.value
 $('gBalQ').insertAdjacentHTML('afterbegin', '<option value="r">🎲 랜덤 질문</option>'); $('gBalQ').value = 'r';
 $('gBal').onclick = gStart('bal', () => { const ca = $('gBalA').value.trim(), cb = $('gBalB').value.trim(); let q;
     if (ca && cb) q = [ca, cb]; else { const v = $('gBalQ').value; q = v === 'r' ? null : N.BAL_QS[+v]; }
-    const qs = N.balSet(q); return { phase: 'play', a: qs[0][0], b: qs[0][1], qs, round: 1, total: qs.length, dur: N.BAL_SEC }; }, n => ({ endAt: n + N.BAL_SEC * 1000 }), '⚖️ 밸런스 게임 3문제 진행 중…');
+    const qs = N.balSet(q); return { phase: 'play', a: qs[0][0], b: qs[0][1], qs: qs.map(x => ({ a: x[0], b: x[1] })), round: 1, total: qs.length, dur: N.BAL_SEC }; }, n => ({ endAt: n + N.BAL_SEC * 1000 }), '⚖️ 밸런스 게임 3문제 진행 중…');
 // 벌칙 게임 6종(11월 21일 사장님): 가위바위보 버튼 자리 뒤에 버튼 추가 · 벌칙은 미션 칸(비면 랜덤)
 (N.PEN_TYPES || []).slice().reverse().forEach(t => { const b = document.createElement('button'); b.className = 'btn primary'; b.type = 'button'; b.id = 'gPen_' + t; b.textContent = N.PEN_NM[t]; $('gRps').after(b);
   b.onclick = gStart(t, () => ({ phase: 'join', dur: 20, mission: $('gMission').value.trim().slice(0, 24) }), n => ({ joinUntil: n + 20000 }), `${N.PEN_NM[t]} 참여자 모집 (20초)…`); });
 // 노예팅(12월 7일 사장님): 무대 쪽 손님이 참가 → 반대 성별 손님이 칩으로 입찰
 $('gAuc').onclick = gStart('auc', () => ({ phase: 'join', dur: 60, title: $('gAucT').value.trim().slice(0, 12) || '노예팅', side: $('gAucSide').value === 'f' ? 'f' : 'm',
+  fund: $('gAucMode').value === 'fund' ? Math.max(1000, Math.min(100000000, +$('gAucFund').value | 0 || 1000000)) : 0,   // 12월 15일 크리스마스 PICK ME UP: 가상자금 방식
   base: Math.max(0, Math.min(50, +$('gAucBase').value | 0)), per: Math.max(0, Math.min(10, +$('gAucPer').value | 0)), sec: Math.max(10, Math.min(120, +$('gAucSec').value | 0 || 30)), term: $('gAucTerm').value.trim().slice(0, 10), rule: $('gAucRule').value.trim().slice(0, 30) }), n => ({ joinUntil: n + 60000 }), '💘 경매 참가자 모집 (60초)…');
+$('gAucXmas').onclick = () => { $('gAucT').value = 'PICK ME UP'; $('gAucMode').value = 'fund'; $('gAucFund').value = 1000000; $('gAucTerm').value = '다음 타임'; $('gAucRule').value = ''; $('gState').textContent = '🎄 PICK ME UP 설정을 넣었어요 (1인 100만 원 · 입찰한 돈은 안 돌아옴). 무대 쪽 성별·입찰 시간 확인 후 [경매 시작]!'; };
 $('gNun').onclick = gStart('nun', () => ({ phase: 'join', dur: 20 }), n => ({ joinUntil: n + 20000 }), '🙊 눈치게임 참여자 모집 (20초)…');
 $('gRou').onclick = gStart('rou', () => ({ phase: 'join', dur: 20, reward: gReward() }), n => ({ joinUntil: n + 20000 }), '🎡 룰렛 참여자 모집 (20초)…');
 $('gRace').onclick = gStart('race', () => ({ phase: 'pick', dur: 20, reward: gReward() }), n => ({ pickUntil: n + 20000 }), '🏇 경마 우승마 고르는 중 (20초)…');

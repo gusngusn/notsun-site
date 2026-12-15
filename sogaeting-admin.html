@@ -74,6 +74,7 @@ button.main { background:linear-gradient(90deg,var(--red),var(--pink)); border:0
     <h2>회차(토요일) 열기·닫기</h2>
     <div class="row">
       <input id="newDate" type="date">
+      <select id="newKind"><option value="">토요일 솔로파티 (8:8)</option><option value="xmas">🎄 크리스마스 파티 (10:10)</option></select>
       <input id="newNote" type="text" placeholder="안내 한 줄(선택)" style="flex:1;min-width:140px" maxlength="30">
       <button class="main" id="addRound">회차 열기</button>
     </div>
@@ -123,7 +124,7 @@ $('logout').onclick = async () => { await SGT.logout(); location.reload(); };
 
 async function loadRounds() {
   rounds = await SGT.allRounds();
-  $('rlist').innerHTML = rounds.map(r => `<div class="row"><span>${SGT.dateLabel(r.date)} ${r.open ? '<b style="color:var(--ok)">모집 중</b>' : '<span class="sub">닫힘</span>'} ${r.note ? '<span class="sub">· ' + esc(r.note) + '</span>' : ''}</span>
+  $('rlist').innerHTML = rounds.map(r => `<div class="row"><span>${SGT.dateLabel(r.date)} ${r.event ? '🎄' : ''} ${r.open ? '<b style="color:var(--ok)">모집 중</b>' : '<span class="sub">닫힘</span>'} ${r.note ? '<span class="sub">· ' + esc(r.note) + '</span>' : ''}</span>
     <span class="row" style="background:none;padding:0"><button data-t="${r.date}">${r.open ? '닫기' : '다시 열기'}</button></span></div>`).join('') || '<div class="sub">아직 연 회차가 없어요.</div>';
   $('rlist').querySelectorAll('[data-t]').forEach(b => b.onclick = async () => { const r = rounds.find(x => x.date === b.dataset.t); r.open = !r.open; await SGT.saveRound(r); loadRounds(); });
   $('tabs').innerHTML = rounds.map(r => `<button data-d="${r.date}">${SGT.dateLabel(r.date)}</button>`).join('');
@@ -135,9 +136,12 @@ async function loadRounds() {
 }
 $('addRound').onclick = async () => {
   const d = $('newDate').value; if (!d) return;
-  if (new Date(d + 'T00:00:00').getDay() !== 6 && !confirm('토요일이 아니에요. 그래도 열까요?')) return;
+  const kind = $('newKind').value;
+  if (!kind && new Date(d + 'T00:00:00').getDay() !== 6 && !confirm('토요일이 아니에요. 그래도 열까요?')) return;
   const old = rounds.find(r => r.date === d);
-  await SGT.saveRound({ date: d, open: true, capM: 8, capF: 8, note: $('newNote').value.trim() || (old ? old.note : '') });
+  const r = { date: d, open: true, capM: kind ? 10 : 8, capF: kind ? 10 : 8, note: $('newNote').value.trim() || (old ? old.note : '') };
+  if (kind) r.event = kind;   // 크리스마스 회차는 xmas.html에만 나옴
+  await SGT.saveRound(r);
   $('newNote').value = ''; cur = d; loadRounds();
 };
 
@@ -157,7 +161,7 @@ function render() {
       <div class="ph" data-ph="${a.id}">${a.hasPhoto ? '사진…' : '사진 없음'}</div>
       <div>
         <div class="nm">${esc(a.name)}<span class="badge b-${a.gender}">${a.gender === 'm' ? '남' : '여'}</span><span class="badge" style="background:#2a1a22;color:var(--sub)">${ST[a.status] || a.status}</span></div>
-        <div class="meta"><b style="color:var(--text)">${esc(a.age)}세 · ${esc(a.height)}cm · ${esc(a.mbti)}</b><br><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a> · <a href="sms:${esc(a.phone)}">문자 보내기</a><br>${a.ts ? new Date(a.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 지원' : ''} · ${apps.indexOf(a) + 1}번째</div>
+        <div class="meta"><b style="color:var(--text)">${esc(a.age)}세 · ${esc(a.height)}cm · ${esc(a.mbti)}</b>${a.auction === undefined ? '' : `<br>🎯 ${a.auction ? '<b style="color:var(--gold)">직접 나서기</b>' : '입찰만 하기'}`}${a.friend ? ` · 👭 친구 동반: ${esc(a.friend)}` : ''}<br><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a> · <a href="sms:${esc(a.phone)}">문자 보내기</a><br>${a.ts ? new Date(a.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 지원' : ''} · ${apps.indexOf(a) + 1}번째</div>
         <div class="btns">${['ok', 'wait', 'no'].map(s => `<button class="${s} ${a.status === s ? 'on' : ''}" data-s="${s}">${ST[s]}</button>`).join('')}<button class="paid ${a.paid ? 'on' : ''}" data-paid>${a.paid ? '💰 입금 확인됨' : '입금 확인'}</button><button data-del>삭제</button></div>
         <input class="memo" data-memo placeholder="메모(사장님만 보임)" value="${esc(a.memo || '')}" maxlength="100">
       </div></div>`).join('') || '<div class="sub">이 조건의 지원자가 없어요.</div>';
@@ -178,7 +182,7 @@ function render() {
 $('filter').querySelectorAll('button').forEach(b => b.onclick = () => { filt = b.dataset.f; $('filter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); });
 $('csv').onclick = async () => {
   const ok = apps.filter(a => a.status === 'ok');
-  const t = `${SGT.dateLabel(cur)} 확정 ${ok.length}명\n` + ok.map(a => `${a.gender === 'm' ? '남' : '여'}\t${a.name}\t${a.age}세\t${a.height}cm\t${a.mbti}\t${a.phone}\t${a.paid ? '입금O' : '입금X'}`).join('\n');
+  const t = `${SGT.dateLabel(cur)} 확정 ${ok.length}명\n` + ok.map(a => `${a.gender === 'm' ? '남' : '여'}\t${a.name}\t${a.age}세\t${a.height}cm\t${a.mbti}\t${a.phone}\t${a.paid ? '입금O' : '입금X'}${a.auction === undefined ? '' : '\t' + (a.auction ? '직접나서기' : '입찰만')}${a.friend ? '\t동반:' + a.friend : ''}`).join('\n');
   try { await navigator.clipboard.writeText(t); alert('확정자 명단을 복사했어요.'); } catch (e) { prompt('아래 내용을 복사하세요', t); }
 };
 </script>

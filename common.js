@@ -1992,7 +1992,7 @@
       if (g.type === 'race') {
         const H5 = RACE_HORSES, picks = {}; if (g.phase !== 'pick' && g.pk && typeof g.pk === 'object') Object.entries(g.pk).forEach(([gid, v]) => { picks[gid] = v | 0; }); else acts.filter(a => a.kind === 'horse' && a.gid && (g.phase === 'pick' || (a.ms || 0) <= g.ms)).forEach(a => { if (!(a.gid in picks)) picks[a.gid] = a.v; });
         const cnt = H5.map((_, i) => Object.values(picks).filter(v => v === i).length);
-        const X0 = 96, X1 = 414, Y0 = 128, LH = 21, RI = raceInfo(g), order = RI.order, tt = g.phase === 'run' ? e / 1000 - RACE_T0 : g.phase === 'result' ? 99 : -1;
+        const X0 = 96, X1 = 414, Y0 = 128, LH = 21, RI = raceInfo(g), order = RI.order, ttR = g.phase === 'run' ? e / 1000 - RACE_T0 : g.phase === 'result' ? 99 : -1, tt = ttR > 0 && g.phase === 'run' ? raceGT(RI, ttR) : ttR, slow = g.phase === 'run' && tt > RI.S0 && tt < RI.S1;
         const wk = g.n + '|' + g.phase; if (GS.winK !== wk) { GS.winK = wk; const day = bizDate(); GS.wins = g.phase === 'result' && g.n ? raceWinAdd(day, g.n, order[0]) : raceWins(day); } const wins = GS.wins;
         box(30, Y0 - 12, 420, LH * 5 + 18, '#ffb27a', 'rgba(20,40,24,.88)');
         ctx.save(); for (let i = 0; i <= 5; i++) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(34 * s, (Y0 - 4 + i * LH) * s, 412 * s, .6 * s); }
@@ -2013,12 +2013,13 @@
           if (wins.w[i]) T(`오늘 ${wins.w[i]}승`, 36, y + 5.4, 3.6, '#ffd36a', 'left');
           const fans = g.phase === 'pick' ? Object.entries(picks).filter(([, v]) => v === i).map(([gid]) => (placed.find(p => p.g.id === gid) || { g: {} }).g.nick).filter(Boolean) : []; if (fans.length) T(fans.slice(0, 3).join(' · ') + (fans.length > 3 ? ` +${fans.length - 3}` : ''), X1 - 4, y + 5.6, 4.2, 'rgba(255,226,196,.85)', 'right');
           if (g.phase === 'pick') { T(`${cnt[i]}명`, X1 - 4, y - 1, 5, '#ffd36a', 'right'); const ph = (t / 2600 + i * .37) % 1; if (ph < .78) say(x + 13, y - 4, h.ln[Math.floor(t / 2600 + i * .37) % h.ln.length]); }
-          if (win) say(150, y - 1, h.win, 'rgba(255,230,150,.97)'); });
+          if (win) say(150, y - 1, h.win, 'rgba(255,230,150,.97)');
+          if (g.phase === 'run' && pr < 1) { const ev = raceEv(RI, i, tt); if (ev) say(x + 13, y - 4, ev === 'stum' ? '헉, 주춤!' : '치고 나간다!', ev === 'stum' ? 'rgba(255,190,190,.97)' : 'rgba(190,255,200,.97)'); } });
         if (g.phase === 'pick') { banner(ctx, s, t, '🏇 픽셀 경마', `휴대폰에서 우승마를 골라주세요 · ${left()}초`, '#7ee08a'); clutch('#7ee08a'); }
         if (g.phase === 'run') { if (tt < 0) { const c = Math.ceil(-tt); T(tt > -0.6 ? '출발!' : String(Math.min(3, c)), 240, 80, 22, '#ffd36a'); if (GS.tick !== c) { GS.tick = c; tone(tt > -0.6 ? 1320 : 880, .15, .06, 'square'); } }
           const lead = H5.map((_, i) => i).sort((a, b) => P[b] - P[a])[0], F0 = RI.F[0];
           // 말발굽 소리 · 역전 · 결승
-          if (tt > 0 && tt < RI.end && t - (GS.hoofT || 0) > 110) { GS.hoofT = t; GS.hoofK = (GS.hoofK || 0) + 1; noiseHit(.025, GS.hoofK % 2 ? .05 : .035, 260); tone(GS.hoofK % 2 ? 95 : 120, .05, .03, 'triangle'); }
+          if (tt > 0 && tt < RI.end && t - (GS.hoofT || 0) > (slow ? 260 : 110)) { GS.hoofT = t; GS.hoofK = (GS.hoofK || 0) + 1; noiseHit(.025, GS.hoofK % 2 ? .05 : .035, 260); tone(GS.hoofK % 2 ? 95 : 120, .05, .03, 'triangle'); }
           if (GS.raceN !== g.n) { GS.raceN = g.n; GS.lead = -1; GS.flipT = 0; GS.finK = 0; }
           if (tt > 3 && tt < F0 && lead !== GS.lead) { if (GS.lead >= 0) { GS.flipT = t; GS.flipH = lead; tone(660, .08, .05, 'square'); tone(990, .12, .05, 'square', .08); shake(220, 3); } GS.lead = lead; }
           // 막판 스퍼트: 함성이 커지고, 속도선 · 간발의 차
@@ -2030,10 +2031,11 @@
           if (tt <= 3) GS.lead = lead;
           if (GS.flipT && t - GS.flipT < 1000) { const k = (t - GS.flipT) / 1000, ly = Y0 + GS.flipH * LH + 5; T('역전!', X0 + (X1 - X0) * P[GS.flipH] + 4, ly - 12 - k * 6, 8 - k * 2, `rgba(255,90,90,${1 - k})`); }
           if (tt >= F0 && !GS.finK) { GS.finK = 1; noiseHit(1.4, .1, 900); shake(500, 8); burst(X1 + 8, Y0 + order[0] * LH + 5, 46, CONF, 1.3); if (RI.photo) noiseHit(.08, .14, 5000); else sfxFanfare(); }
+          if (slow) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(30 * s, (Y0 - 12) * s, 420 * s, 7 * s); ctx.fillRect(30 * s, (Y0 + LH * 5 - 1) * s, 420 * s, 7 * s); ctx.restore(); T(Math.floor(t / 400) % 2 ? '🎬 슬로모션' : '🎬 슬로모션…', 240, 118, 7, '#ffffff'); }
           let sub = tt > 0 ? `선두: ${lead + 1}번 ${H5[lead].n}` : '곧 출발해요';
           if (tt >= F0) { const w = order[0];
             if (RI.photo) { if (tt < F0 + .18) { ctx.fillStyle = `rgba(255,255,255,${.85 * (1 - (tt - F0) / .18)})`; ctx.fillRect(0, 0, W * s, H * s); }
-              if (tt < F0 + 1.5) { sub = '거의 동시에 들어왔어요!'; box(160, 87, 160, 18, '#ffffff', 'rgba(20,14,16,.88)'); T(Math.floor(t / 250) % 2 ? '📸 사진판정 중…' : '📸 사진판정 중', 240, 96, 13, '#ffffff'); }
+              if (tt < F0 + 1.5) { sub = RI.tri ? '세 마리가 거의 동시에!' : '거의 동시에 들어왔어요!'; box(160, 87, 160, 18, '#ffffff', 'rgba(20,14,16,.88)'); T(Math.floor(t / 250) % 2 ? '📸 사진판정 중…' : '📸 사진판정 중', 240, 96, 13, '#ffffff'); }
               else { sub = `코 차이로 ${w + 1}번 ${H5[w].n}!`; box(150, 87, 180, 18, '#ffd36a', 'rgba(20,14,16,.88)'); T(`${w + 1}번 ${H5[w].n} 코 차이 1착!`, 240, 96, 12, '#ffd36a'); if (GS.finK === 1) { GS.finK = 2; sfxFanfare(); } } }
             else { sub = `${w + 1}번 ${H5[w].n} 1착!`; box(160, 87, 160, 18, '#ffd36a', 'rgba(20,14,16,.88)'); T(`🏁 ${w + 1}번 ${H5[w].n} 1착!`, 240, 96, 12, '#ffd36a'); } }
           banner(ctx, s, t, '🏇 달려라!', sub, '#7ee08a'); }
@@ -2480,7 +2482,7 @@
     lsSet('notsun-owner-seats', v); ping();
   }
   // 이벤트: 럭키 손님 / 오늘의 한 줄 / VIP (그날 영업일에만 유효)
-  const luckySeen = {}; let evBooted = false;
+  const luckySeen = {}; let evBooted = false, gendLog = [];   // gendLog: 오늘 끝난 게임 결과 목록(12월 15일 사장님: 리모컨에서 1등 확인)
   const SHOP_WIFI = { s: 'KT_GiGA_B945', p: '3bbbaxe067' };  // 손님용 와이파이 기본값 (사장 리모컨에서 바꿀 수 있음 · 이름은 대소문자 구분)
   const wifiQrText = w => `WIFI:T:WPA;S:${String(w.s).replace(/([\\;,:"])/g, '\\$1')};P:${String(w.p).replace(/([\\;,:"])/g, '\\$1')};;`;
   function cleanEvents(v) {
@@ -2507,6 +2509,7 @@
     const au = v && v.auto; if (au && typeof au === 'object') out.auto = { on: au.on !== false, req: au.req !== false, next: AUTO_ORDER.includes(au.next) ? au.next : '', slot: +au.slot || 0 };
     const rd = v && v.rqdone; if (rd && rd.day === today && rd.m && typeof rd.m === 'object') AUTO_ORDER.forEach(k => { if (+rd.m[k]) out.rqdone[k] = +rd.m[k]; });
     const ge = v && v.gend; if (ge && ge.day === today && ge.k && typeof ge.msg === 'string') { const key = 'e|' + ge.k; if (!(key in luckySeen)) luckySeen[key] = boot ? 0 : Date.now(); out.gend = { n: +ge.n || 0, msg: ge.msg.slice(0, 80), ms: luckySeen[key] }; }
+    { const lg = ge && ge.day === today && Array.isArray(ge.log) ? ge.log.filter(x => x && typeof x.msg === 'string').map(x => ({ t: String(x.t || '').slice(0, 5), msg: x.msg.slice(0, 100) })).slice(-30) : []; if (v) gendLog = lg; out.glog = lg; }
     const sv = v && v.served;
     if (sv && sv.day === today && sv.n) { const key = 's|' + sv.n; if (!(key in luckySeen)) luckySeen[key] = boot ? 0 : Date.now(); out.served = { gid: typeof sv.gid === 'string' ? sv.gid : '', dr: typeof sv.dr === 'string' ? sv.dr.slice(0, 30) : '', ms: luckySeen[key] }; }
     const vp = v && v.vip; if (vp && vp.day === today && Array.isArray(vp.ids)) out.vip = vp.ids.filter(x => typeof x === 'string').slice(0, 40);
@@ -2635,7 +2638,7 @@
     const q = BAL_QS[Math.floor(Math.random() * BAL_QS.length)];
     return ({
       race: [{ phase: 'pick', dur: 20 }, n => ({ pickUntil: n + 20000 }), '🏇 경마 우승마 고르는 중 (20초)…'],
-      bal: (() => { const qs = balSet(); return [{ phase: 'play', a: qs[0][0], b: qs[0][1], qs, round: 1, total: qs.length, dur: BAL_SEC }, n => ({ endAt: n + BAL_SEC * 1000 }), `⚖️ 밸런스 게임 ${qs.length}문제 진행 중…`]; })(),
+      bal: (() => { const qs = balSet(); return [{ phase: 'play', a: qs[0][0], b: qs[0][1], qs: qs.map(q => ({ a: q[0], b: q[1] })), round: 1, total: qs.length, dur: BAL_SEC }, n => ({ endAt: n + BAL_SEC * 1000 }), `⚖️ 밸런스 게임 ${qs.length}문제 진행 중…`]; })(),
       rou: [{ phase: 'join', dur: 20 }, n => ({ joinUntil: n + 20000 }), '🎡 룰렛 참여자 모집 (20초)…'],
       ox: [{ phase: 'join', dur: 20 }, n => ({ joinUntil: n + 20000, qs: sh(OX_QS).slice(0, 5) }), '⭕ OX 서바이벌 참여자 모집 (20초)…'],
       toast: [{ phase: 'count' }, n => ({ endAt: n + 13000 }), '🥂 건배 타임!'],
@@ -2687,14 +2690,23 @@
     ['.......dd.dd.....cc.cc....', '........dddd......cccc....', '.........ww.......ww.ww...', '.........hh.......hh.hh...'],
     ['.......dd.dd....cc.cc.....', '......dd...dd..cc...cc....', '.....ww.....ww.ww...ww....', '.....hh.....hhhh....hh....']];
   // 경마 진행도: 1착은 중반에 뒤처졌다가 막판 역전, 하위권 한 마리는 초반 선두 후 지침, 절반은 1·2착이 코 차이(사진판정)
-  const RACE_T0 = 2.2;
-  function raceInfo(g) { const order = g.order || [0, 1, 2, 3, 4], sd = g.seed || 7, photo = sd % 2 === 0;
-    const F = order.map((_, r) => 8 + (r === 1 && photo ? .07 : r * .38 + (r > 1 && photo ? .1 : 0)));
-    return { order, sd, photo, F, fake: order[3 + (sd % 2)], end: F[4] }; }
+  // 12월 15일 사장님 "더 아슬아슬하게": 12초(전 8초) · 무리 지어 달리며 선두가 여러 번 바뀜 · 중간에 한 마리 '주춤' · 한 마리 '치고 나감' · 결승 직전 슬로모션 · 사진판정 3번 중 2번(가끔 3마리 동시)
+  //  tt = 진짜 흐른 시간(초), raceGT로 '경주 시간'으로 바꿔서 raceProg에 넣음(슬로모션 구간은 0.4배 속도)
+  const RACE_T0 = 2.2, RACE_SLOW = .4;
+  function raceInfo(g) { const order = g.order || [0, 1, 2, 3, 4], sd = g.seed || 7, photo = sd % 3 !== 0, tri = photo && sd % 5 === 0;
+    const F = order.map((_, r) => 12 + (r === 0 ? 0 : r === 1 ? (photo ? .05 : .32) : r === 2 ? (tri ? .1 : .62) : .62 + (r - 2) * .3));
+    const oth = order.slice(1), stum = oth[(sd * 3) % oth.length], bst = oth.filter(x => x !== stum)[sd % 3];
+    return { order, sd, photo, tri, F, fake: order[3 + (sd % 2)], stum: { i: stum, u0: .3 + (sd % 4) * .06 }, boost: { i: bst, u0: .5 + (sd % 3) * .05 }, S0: F[0] - 1.5, S1: F[0] + .3, end: F[4] }; }
+  function raceGT(I, tt) { if (tt <= I.S0) return tt; const rs = (I.S1 - I.S0) / RACE_SLOW; return tt <= I.S0 + rs ? I.S0 + (tt - I.S0) * RACE_SLOW : I.S1 + (tt - I.S0 - rs); }
+  const raceReal = (I, gt) => gt <= I.S0 ? gt : gt <= I.S1 ? I.S0 + (gt - I.S0) / RACE_SLOW : I.S0 + (I.S1 - I.S0) / RACE_SLOW + (gt - I.S1);
+  const raceBell = (u, c, w) => Math.exp(-((u - c) / w) * ((u - c) / w));
   function raceProg(g, i, tt, info) {
     if (tt <= 0) return 0; const I = info || raceInfo(g), r = I.order.indexOf(i), u = Math.min(1, tt / I.F[r]); if (u >= 1) return 1;
-    const bump = Math.sin(Math.PI * u), A = r === 0 ? -.11 : i === I.fake ? .15 : ((I.sd * (i + 3)) % 7 - 3) * .015, wob = .018 * Math.sin(tt * (2.2 + ((I.sd + i) % 4) * .4) + i * 1.7) * bump;
-    return Math.max(0, Math.min(.999, u + A * bump + wob)); }
+    const bump = Math.sin(Math.PI * u), A = r === 0 ? -.09 : i === I.fake ? .12 : ((I.sd * (i + 3)) % 7 - 3) * .012, ph = I.sd * .7 + i * 2.1;
+    const wav = (.034 * Math.sin(u * Math.PI * 3 + ph) + .018 * Math.sin(u * Math.PI * 5 + ph * 1.7)) * bump;   // 무리 지어 엎치락뒤치락
+    const st = I.stum && i === I.stum.i ? -.04 * raceBell(u, I.stum.u0, .1) : 0, bo = I.boost && i === I.boost.i ? .04 * raceBell(u, I.boost.u0, .1) : 0;
+    return Math.max(0, Math.min(.999, u + A * bump + wav + st + bo)); }
+  const raceEv = (I, i, tt) => { if (tt <= 0) return ''; const u = tt / I.F[I.order.indexOf(i)]; if (I.stum && i === I.stum.i && Math.abs(u - I.stum.u0) < .07) return 'stum'; if (I.boost && i === I.boost.i && Math.abs(u - I.boost.u0 + .04) < .07) return 'boost'; return ''; };
   // 오늘 우승 기록 (스크린 기기에 저장)
   function raceWins(day) { try { const v = JSON.parse(localStorage.getItem('notsun-racewins') || 'null'); return v && v.day === day ? v : { day, w: [0, 0, 0, 0, 0], seen: {} }; } catch (e) { return { day, w: [0, 0, 0, 0, 0], seen: {} }; } }
   function raceWinAdd(day, n, w) { const v = raceWins(day); if (v.seen[n]) return v; v.seen[n] = 1; v.w[w] = (v.w[w] || 0) + 1; try { localStorage.setItem('notsun-racewins', JSON.stringify(v)); } catch (e) {} return v; }
@@ -2829,20 +2841,25 @@
   //  손님 폰은 'vote'(k = AUC_K + 무대 순서, v = 입찰 총 칩)만 보냄 → 파이어베이스 규칙 변경 없음 · 어필 문구는 손님 말풍선 '🎤 '
   const AUC_K = 300;
   const aucDrinks = orders => (orders || []).filter(o => o.kind !== 'call' && (o.status === 'accepted' || o.status === 'done')).reduce((a, o) => a + (o.items || []).filter(it => it.icon !== 'food').reduce((s, it) => s + (it.qty | 0), 0), 0);
-  const aucSpent = (g, gid) => ((g && g.won) || []).filter(w => w.w && w.w === gid).reduce((a, w) => a + (w.v | 0), 0);
-  const aucChips = (g, drinks, spent) => Math.max(0, ((g && g.base) | 0) + (drinks | 0) * ((g && g.per) | 0) - (spent | 0));
+  // 12월 15일 사장님(크리스마스 PICK ME UP): g.fund > 0 이면 '가상자금' 방식 — 1인 fund원으로 시작, 입찰한 금액은 낙찰 못 해도 차감(g.paid), 남은 돈으로 다음 참가자에게도 계속 입찰, 금액은 잔액 안에서 자유
+  const aucFund = g => ((g && g.fund) | 0) > 0;
+  const aucAmt = (g, v) => aucFund(g) ? (v | 0).toLocaleString('ko-KR') + '원' : (v | 0) + '칩';
+  const aucSpent = (g, gid) => aucFund(g) ? ((g && g.paid) || []).filter(p => p.gid === gid).reduce((a, p) => a + (p.v | 0), 0) : ((g && g.won) || []).filter(w => w.w && w.w === gid).reduce((a, w) => a + (w.v | 0), 0);
+  const aucChips = (g, drinks, spent) => aucFund(g) ? Math.max(0, (g.fund | 0) - (spent | 0)) : Math.max(0, ((g && g.base) | 0) + (drinks | 0) * ((g && g.per) | 0) - (spent | 0));
   // 12월 7일 사장님 "좀 더 노예 경매 느낌": 이름에 '노예'가 들어가면 노예·주인님·노예 계약서, 아니면 참가자·파트너·데이트 계약서 (쇠사슬·족쇄 같은 그림은 안 씀)
-  const aucWords = g => /노예/.test((g && g.title) || '노예팅') ? { S: '노예', M: '주인님', D: '노예 계약서' } : { S: '참가자', M: '파트너', D: '데이트 계약서' };
+  const aucWords = g => aucFund(g) ? { S: '참가자', M: '파트너', D: '🎄 다음 타임 파트너' } : /노예/.test((g && g.title) || '노예팅') ? { S: '노예', M: '주인님', D: '노예 계약서' } : { S: '참가자', M: '파트너', D: '데이트 계약서' };
   // 계약 조건(리모컨에서 안 정하면 랜덤) · 몸 닿는 것·술 강요·돈 드는 것 없이 가볍게 · {M} = 주인님/파트너
   const AUC_RULES = ['{M} 잔이 비면 따라 드리기', '{M} 칭찬 3번 하기', '{M} 옆자리 지키기', '{M} 인생샷 찍어 드리기', '{M} 신청곡 한 소절 부르기', '{M}께 건배사 바치기', '{M} 질문 3개에 솔직하게 답하기', '부를 때마다 "네, {M}!" 대답하기', '{M}께 나의 TMI 3개 공개', '{M} 기분 좋아지는 덕담 한마디'];
   const aucRule = (g, r) => String(r || '').replace(/\{M\}/g, aucWords(g).M);
   function aucInfo(g, x) {
     x = x || {}; const left = Math.max(0, Math.ceil((g.dur || 0) - (Date.now() - (g.ms || Date.now())) / 1000)), T = g.title || '노예팅', cands = g.cands || [], c = cands[g.cur | 0] || {}, sw = g.side === 'f' ? '여성' : '남성', bw = g.side === 'f' ? '남성' : '여성', W = aucWords(g);
-    if (g.phase === 'join') return { t: `💘 ${T} ${W.S} 모집!`, q: `${sw} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${bw} 손님은 칩으로 입찰해서 ${W.M} 되기`, s: `칩 = 기본 ${g.base | 0} + 술 1잔당 ${g.per | 0} · 지금 ${x.n | 0}명 · ${left}초` };
-    if (g.phase === 'bid') return { t: `💘 ${T} · ${W.S} ${(g.cur | 0) + 1}호 (${(g.cur | 0) + 1}/${cands.length})`, q: `${c.nick || ''}${x.pr ? '  “' + x.pr + '”' : ''}`, s: (g.top ? `최고 ${g.top}칩 · 입찰 ${g.bids | 0}번` : '아직 입찰 없음') + ` · ${left}초`, col: left <= 5 ? '#ff6a5a' : '#ff8ab0' };
-    if (g.phase === 'tie') return { t: `🎰 ${g.top | 0}칩 동점! 룰렛으로 정해요`, q: (g.ties || []).map(x => x.nick).join(' · '), s: left > 2 ? '두구두구…' : `🎉 ${g.twn || ''}님 당첨!`, col: '#ffd36a' };
-    if (g.phase === 'sold') { const w = g.last || {}; return w.w ? { t: '📜 계약 성립!', q: `${W.S} ${c.nick || ''} → ${W.M} ${w.wn || ''}`, s: `${w.v | 0}칩 · 계약 조건: ${aucRule(g, w.rule)}`, col: '#ff8ab0' } : { t: '유찰', q: `${c.nick || ''}님은 이번엔 입찰이 없었어요`, s: `다음 ${W.S}!`, col: '#e0d0c6' }; }
+    const F = aucFund(g), E = F ? '🎄' : '💘', A = v => aucAmt(g, v);
+    if (g.phase === 'join') return F ? { t: `🎄 ${T} ${W.S} 모집!`, q: `${sw} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${bw} 손님은 가상자금으로 입찰해서 ${W.M} 되기`, s: `1인 ${A(g.fund)} · 입찰한 돈은 낙찰 못 해도 안 돌아와요 · 지금 ${x.n | 0}명 · ${left}초` } : { t: `💘 ${T} ${W.S} 모집!`, q: `${sw} 손님은 휴대폰에서 [참가] + 한 줄 어필 · ${bw} 손님은 칩으로 입찰해서 ${W.M} 되기`, s: `칩 = 기본 ${g.base | 0} + 술 1잔당 ${g.per | 0} · 지금 ${x.n | 0}명 · ${left}초` };
+    if (g.phase === 'bid') return { t: `${E} ${T} · ${W.S} ${(g.cur | 0) + 1}호 (${(g.cur | 0) + 1}/${cands.length})`, q: `${c.nick || ''}${x.pr ? '  “' + x.pr + '”' : ''}`, s: (g.top ? `최고 ${A(g.top)} · 입찰 ${g.bids | 0}번` : '아직 입찰 없음') + ` · ${left}초`, col: left <= 5 ? '#ff6a5a' : (F ? '#7ee08a' : '#ff8ab0') };
+    if (g.phase === 'tie') return { t: `🎰 ${A(g.top)} 동점! 룰렛으로 정해요`, q: (g.ties || []).map(x => x.nick).join(' · '), s: left > 2 ? '두구두구…' : `🎉 ${g.twn || ''}님 당첨!`, col: '#ffd36a' };
+    if (g.phase === 'sold') { const w = g.last || {}; return w.w ? (F ? { t: '🎄 PICK! 낙찰!', q: `${c.nick || ''} ♥ ${w.wn || ''}`, s: `${A(w.v)} · 다음 타임 함께해요`, col: '#7ee08a' } : { t: '📜 계약 성립!', q: `${W.S} ${c.nick || ''} → ${W.M} ${w.wn || ''}`, s: `${w.v | 0}칩 · 계약 조건: ${aucRule(g, w.rule)}`, col: '#ff8ab0' }) : { t: '유찰', q: `${c.nick || ''}님은 이번엔 입찰이 없었어요`, s: `다음 ${W.S}!`, col: '#e0d0c6' }; }
     const won = (g.won || []).filter(w => w.w), best = won.slice().sort((a, b) => b.v - a.v)[0];
+    if (F) return { t: `🎄 ${T} · 오늘의 커플 ${won.length}쌍`, q: won.map(w => `${w.nick} ♥ ${w.wn}`).join(' · ') || '낙찰 없음', s: best ? `최고가 ${best.nick}님 ${A(best.v)}` : '', col: '#7ee08a' };
     return { t: `📜 ${T} · 오늘의 계약 ${won.length}건`, q: won.map(w => `${w.nick} → ${W.M} ${w.wn}`).join(' · ') || '계약 없음', s: best ? `최고가 ${best.nick}님 ${best.v}칩` : '', col: '#ff8ab0' };
   }
   const BOMB_ROUNDS = 1, bombMsg = (round, txt) => '💣' + round + ' ' + txt, bombRead = m => { const r = /^💣(\d+) (.+)$/.exec(String(m || '')); return r ? { round: +r[1], txt: r[2] } : null; };
@@ -3053,7 +3070,10 @@
   // ---------- 게임 (사장 리모컨이 진행, 스크린이 보여주고, 손님 휴대폰으로 참여) ----------
   // owner/settings.game = { day, n, type: 'bomb'|'ten'|'toast', phase, ... }  /  games 컬렉션 = 손님 행동(참여·넘기기·기록·짠)
   const startGame = g => saveEvent('game', g ? { ...g, day: bizDate() } : null);
-  const saveGameEnd = (n, msg) => saveEvent('gend', { day: bizDate(), n: +n || 0, msg: String(msg || '').replace(/\s*·?\s*쿠폰\s+[A-Z0-9-]+(\s*,\s*[A-Z0-9-]+)*/g, '').replace(/\b[A-Z0-9]{6,}\b/g, '').slice(0, 80), k: Math.random().toString(36).slice(2, 8) });
+  const saveGameEnd = (n, msg) => { const m = String(msg || '').replace(/\s*·?\s*쿠폰\s+[A-Z0-9-]+(\s*,\s*[A-Z0-9-]+)*/g, '').replace(/\b[A-Z0-9]{6,}\b/g, ''), d = new Date();
+    // 12월 15일 사장님 "게임 끝나면 누가 1등 했는지 사장 폰에서": 오늘 결과를 gend.log에 쌓음(최근 30판) → 리모컨 '🏆 오늘 게임 결과'에서만 보여 줌
+    gendLog = [...gendLog, { t: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), msg: m.slice(0, 100) }].slice(-30);
+    return saveEvent('gend', { day: bizDate(), n: +n || 0, msg: m.slice(0, 80), k: Math.random().toString(36).slice(2, 8), log: gendLog }); };
   // 게임 진행 정보 (사장님만 읽기/쓰기 · OX 정답 등 손님에게 안 보이게) — 진행 기기가 바뀌어도 이어받기
   async function saveGameHost(v) {
     const doc = { n: v.n, h: JSON.stringify(v.h || {}), by: String(v.by || ''), at: Date.now() };
@@ -3233,6 +3253,6 @@
     lsSet('notsun-owner-live', { who, msg, ms: Date.now() }); ping();
   }
 
-  global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
+  global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
     CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
 })(window);
