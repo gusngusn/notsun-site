@@ -2965,8 +2965,8 @@
       : { topic: tp, title: `🍸 새 주문 · ${o.nick || '손님'}`, message: lines + (o.note ? `\n요청: ${o.note}` : '') + `\n${(o.total || 0).toLocaleString()}원`, priority: 5, tags: ['bell'] };
     await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) });
   }
-  const normItems = l => (Array.isArray(l) ? l : []).slice(0, 20).map(it => ({ name: String((it && it.name) || '').slice(0, 30), qty: Math.max(1, Math.min(20, (it && it.qty) | 0)), price: Math.max(0, (it && it.price) | 0), icon: typeof (it && it.icon) === 'string' ? it.icon.slice(0, 12) : 'cocktail' }));
-  const normOrder = (id, v) => ({ id, day: v.day, uid: v.uid, gid: String(v.gid || '').slice(0, 40), nick: String(v.nick || '').slice(0, 8), items: normItems(v.items), note: v.note || '', total: v.total | 0, status: v.status || 'new', show: v.show !== false, kind: v.kind === 'call' ? 'call' : '', re: !!v.re, ms: v.ts && v.ts.toMillis ? v.ts.toMillis() : (v.ms || Date.now()) });
+  const normItems = l => (Array.isArray(l) ? l : []).slice(0, 20).map(it => ({ name: String((it && it.name) || '').slice(0, 30), qty: Math.max(1, Math.min(20, (it && it.qty) | 0)), price: Math.max(0, (it && it.price) | 0), icon: typeof (it && it.icon) === 'string' ? it.icon.slice(0, 12) : 'cocktail', svc: Math.max(0, Math.min(20, (it && it.svc) | 0)) })).map(it => { it.svc = Math.min(it.svc, it.qty); if (!it.svc) delete it.svc; return it; });
+  const normOrder = (id, v) => ({ id, day: v.day, uid: v.uid, gid: String(v.gid || '').slice(0, 40), nick: String(v.nick || '').slice(0, 8), items: normItems(v.items), note: v.note || '', total: v.total | 0, status: v.status || 'new', show: v.show !== false, kind: v.kind === 'call' ? 'call' : '', re: !!v.re, by: v.by === 'owner' ? 'owner' : '', svcW: Math.max(0, v.svcW | 0), ms: v.ts && v.ts.toMillis ? v.ts.toMillis() : (v.ms || Date.now()) });
   async function getOrdersDay(day) {   // 사장: 지난 날 주문 한 번 읽기(11월 22일)
     if (LIVE) { const sn = await fs.collection('orders').where('day', '==', day).get(); return sn.docs.map(d => normOrder(d.id, d.data())).sort((a, b) => b.ms - a.ms); }
     return Object.entries(lsGet('notsun-orders', {})).filter(([, v]) => v.day === day).map(([k, v]) => normOrder(k, v)); }
@@ -3061,6 +3061,26 @@
   async function deleteOrder(id) { // 사장: 주문 기록 삭제 (테스트 주문 정리용)
     if (LIVE) { await fs.collection('orders').doc(id).delete(); return; }
     const all = lsGet('notsun-orders', {}); delete all[id]; lsSet('notsun-orders', all); ping();
+  }
+  // 서비스 처리(12월 17일 사장님): 품목마다 서비스 개수(svc) · 합계(total)는 받을 돈만 · svcW = 서비스로 뺀 금액
+  const svcCalc = items => { const l = normItems(items); return { items: l, total: l.reduce((a, it) => a + (it.qty - (it.svc || 0)) * it.price, 0), svcW: l.reduce((a, it) => a + (it.svc || 0) * it.price, 0) }; };
+  async function setOrderSvc(id, items) {
+    const v = svcCalc(items);
+    if (LIVE) { await fs.collection('orders').doc(id).update(v); return v; }
+    const all = lsGet('notsun-orders', {}); if (all[id]) { Object.assign(all[id], v); lsSet('notsun-orders', all); ping(); } return v;
+  }
+  // 말로 받은 주문(큐알 안 쓴 손님)을 사장이 직접 넣기: 규칙상 'new'로 만든 뒤 바로 '만드는 중'으로 · 사장 폰 알림·ntfy 안 울림
+  async function ownerOrder({ gid, nick, items, note, rid }) {
+    const uid = await myUid(); if (!uid) { const e = new Error('auth'); e.code = 'timeout'; throw e; }
+    const v = svcCalc(items); if (!v.items.length) throw new Error('empty');
+    const doc = { day: bizDate(), uid, gid: String(gid || ''), nick: String(nick || '손님').slice(0, 8), items: v.items.map(it => { const c = { ...it }; delete c.svc; return c; }), note: String(note || '').slice(0, 60), total: v.items.reduce((a, it) => a + it.qty * it.price, 0), status: 'new', show: !!gid };
+    const after = { status: 'accepted', by: 'owner', items: v.items, total: v.total, svcW: v.svcW };
+    let id;
+    if (LIVE) { const ref = rid ? fs.collection('orders').doc(rid) : fs.collection('orders').doc(); id = ref.id;
+      await withTimeout(ref.set({ ...doc, ts: firebase.firestore.FieldValue.serverTimestamp() }), 12000, 'order');
+      await withTimeout(ref.update(after), 12000, 'order'); }
+    else { id = rid || 'o' + Date.now(); const all = lsGet('notsun-orders', {}); all[id] = { ...doc, ...after, ms: Date.now() }; lsSet('notsun-orders', all); ping(); setTimeout(() => listeners.forEach(f => f()), 0); }
+    return id;
   }
   async function setOrderStatus(id, status) {
     if (LIVE) { await fs.collection('orders').doc(id).update({ status }); return; }
@@ -3254,5 +3274,5 @@
   }
 
   global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
-    CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
+    CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
 })(window);

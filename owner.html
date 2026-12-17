@@ -74,6 +74,7 @@ input[type=text],input[type=email],input[type=password]{font:19px/1.2 "Do Hyeon"
 .ocard.accepted{border-color:#7ee08a}.ocard.done,.ocard.rejected{opacity:.55}
 .ocard .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ocard .hd b{font-weight:400;font-size:19px}
 .ocard ul{margin:0;padding-left:18px;font-size:17px;line-height:1.5}.bgline{font-size:15px;color:var(--muted);line-height:1.5}.bgline b{font-weight:400;color:var(--ink)}.bgline.rej{text-decoration:line-through;opacity:.6}.ocard .note2{color:#ffd36a;font-size:15px}
+.svc{color:#ffd36a}.svcrow{display:flex;flex-wrap:wrap;gap:6px}.svcrow .chip.on{background:#ffd36a22;border-color:#ffd36a;color:#ffd36a}.wk{display:grid;gap:8px;margin-top:8px}.wk select,.wk input{font-size:16px;padding:8px;border-radius:10px}.wkcats,.wkitems{display:flex;flex-wrap:wrap;gap:6px}.wkline{display:flex;align-items:center;gap:6px;font-size:16px}.wkline span{flex:1}.wkline .btn{width:auto;padding:4px 10px;font-size:15px}.tag{font-size:13px;color:#9ad0ff}
 .obtns{display:flex;gap:8px;flex-wrap:wrap}.obtns .btn{flex:1;min-width:90px}
 .badge{display:inline-block;min-width:22px;padding:2px 7px;border-radius:999px;background:#ff5a4a;color:#fff;font-size:14px;text-align:center;margin-left:6px}
 .medit{display:grid;gap:6px}.mrow2{display:grid;grid-template-columns:1fr 84px auto auto;gap:6px;align-items:center}
@@ -115,6 +116,13 @@ input[type=text],input[type=email],input[type=password]{font:19px/1.2 "Do Hyeon"
       <h2>주문 <span class="badge" id="newCount" hidden>0</span></h2>
       <button class="btn primary" id="alertOn">🔔 주문 알림 소리 켜기</button>
       <p class="sub" id="alertState">주문이 들어오면 '띵동' 소리와 진동이 울려요. 이 화면을 켜둔 채로 두세요.</p>
+      <details class="pastbox" id="walkBox"><summary>✍️ 말로 받은 주문 넣기 (큐알 안 쓴 손님)</summary><div class="wk">
+        <label class="sub">누구 주문? <select id="wkWho"></select></label>
+        <input id="wkName" type="text" maxlength="8" placeholder="이름이나 자리 (예: 창가 2명)" hidden>
+        <div class="wkcats" id="wkCats"></div><div class="wkitems" id="wkItems"></div>
+        <div id="wkCart"></div>
+        <input id="wkNote" type="text" maxlength="60" placeholder="메모 (안 적어도 돼요)">
+        <button class="btn primary" id="wkGo" type="button">주문 넣기 (만드는 중으로)</button><p class="sub" id="wkMsg"></p></div></details>
       <div class="list" id="orders"></div>
       <details class="pastbox" id="byGuestBox"><summary id="byGuestSum">👥 손님별 주문 내역 (눌러서 펼치기)</summary><div class="list" id="byGuest" style="margin-top:8px"></div></details>
       <details class="pastbox" id="oldBox"><summary>📅 지난 날 주문 내역 보기 (날짜·메뉴로 찾기)</summary><div style="display:grid;gap:8px;margin-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="oldDay" type="date" style="font-size:16px;padding:8px;border-radius:10px"><input id="oldFind" type="text" maxlength="20" placeholder="메뉴 찾기 (예: 마티니)" style="font-size:16px;padding:8px;border-radius:10px;flex:1;min-width:140px"><button class="btn small primary" id="oldGo" type="button">보기</button></div><div class="list" id="oldList"></div></div></details>
@@ -669,6 +677,9 @@ document.addEventListener('visibilitychange', () => { if (alertOk && document.vi
 $('alertOn').onclick = () => { try { const AC = window.AudioContext || window.webkitAudioContext; actx = actx || new AC(); actx.resume && actx.resume(); } catch (e) {} alertOk = true; ding(); keepAwake();
   $('alertOn').textContent = '🔔 알림 켜짐 (테스트 소리 다시 듣기)'; $('alertState').textContent = '켜졌어요. 화면이 꺼지지 않게 해둘게요. 다른 앱을 쓰거나 화면을 끄면 소리가 안 나니, 잠금화면 알림(ntfy)도 같이 쓰세요.'; };
 function seatOf(gid){ if (!gid) return ''; const p = N.placeGuests(N.onScreen(guestsNow, true), seats).find(x => x.g.id === gid); return p && p.slot ? seatName(p.slot.code) : ''; }
+const itTxt = it => `${escO(it.name)} ×${it.qty | 0}${it.svc ? ` <span class="svc">🎁서비스${it.svc === it.qty ? '' : ' ' + it.svc}</span>` : ''}`;
+const svcTxt = w => w ? ` <span class="svc">(서비스 ${wonO(w)})</span>` : '';
+var svcOpen = new Set();
 function renderOrders(){
   renderByGuest();
   const el = $('orders'); el.innerHTML = '';
@@ -693,7 +704,7 @@ function renderOrders(){
       addDel(c, o); box.appendChild(c); return; }
     const seat = seatOf(o.gid), tm = new Date(o.ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     const st = { new: '새 주문', accepted: '접수됨 · 만드는 중', done: '완료', rejected: '거절함' }[o.status];
-    c.innerHTML = `<div class="hd"><b>${seat ? seat + ' · ' : ''}${escO(o.nick || '손님')}</b><small>${tm} · ${st}</small></div><ul>${o.items.map((it, ix) => `<li>${escO(it.name)} ×${it.qty | 0}${hasRecipe(it) ? ` <button class="rcp" type="button" data-ix="${ix}">📖 레시피</button>` : ''}</li>`).join('')}</ul>` + (o.note ? `<div class="note2">요청: ${escO(o.note)}</div>` : '') + `<small style="color:var(--muted)">합계 ${wonO(o.total)} · 결제는 계산할 때</small>`;
+    c.innerHTML = `<div class="hd"><b>${seat ? seat + ' · ' : ''}${escO(o.nick || '손님')}</b><small>${tm} · ${st}</small></div><ul>${o.items.map((it, ix) => `<li>${itTxt(it)}${hasRecipe(it) ? ` <button class="rcp" type="button" data-ix="${ix}">📖 레시피</button>` : ''}</li>`).join('')}</ul>` + (o.note ? `<div class="note2">요청: ${escO(o.note)}</div>` : '') + `<small style="color:var(--muted)">${o.by === 'owner' ? '<span class="tag">✍️ 말로 받은 주문</span> · ' : ''}받을 돈 ${wonO(o.total)}${svcTxt(o.svcW)} · 결제는 계산할 때</small>`;
     c.querySelectorAll('.rcp').forEach(b => b.onclick = () => openRecipe(o.items[+b.dataset.ix].name));
     const bt = document.createElement('div'); bt.className = 'obtns';
     const mk = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { b.textContent = '실패'; b.disabled = false; } }; bt.appendChild(b); };
@@ -701,6 +712,15 @@ function renderOrders(){
         const drink = o.items.find(it => it.icon !== 'food'); if (o.show && o.gid && drink) N.setGuestLast(o.gid, drink.name).catch(() => {}); renderOrders(); });
       mk('거절', '', async () => { await N.setOrderStatus(o.id, 'rejected'); o.status = 'rejected'; renderOrders(); }); }
     if (o.status === 'accepted') mk('완료 (가져다 드림)', 'primary', async () => { await N.setOrderStatus(o.id, 'done'); o.status = 'done'; const dk = o.items.find(it => it.icon !== 'food'); if (dk) N.announceServed(o.show ? o.gid : '', dk.name).catch(() => {}); renderOrders(); });
+    if (o.status !== 'rejected') { const sb = document.createElement('button'); sb.className = 'btn small'; sb.type = 'button'; sb.style.cssText = 'width:auto;justify-self:start'; sb.textContent = svcOpen.has(o.id) ? '🎁 서비스 닫기' : '🎁 서비스 처리';
+      sb.onclick = () => { svcOpen.has(o.id) ? svcOpen.delete(o.id) : svcOpen.add(o.id); renderOrders(); }; c.appendChild(sb);
+      if (svcOpen.has(o.id)) { const row = document.createElement('div'); row.className = 'svcrow';
+        const hint = document.createElement('p'); hint.className = 'sub'; hint.style.margin = '0'; hint.textContent = '누를 때마다 서비스 개수가 하나씩 늘어요 (다 채우면 0으로). 합계에서 바로 빠져요.'; c.appendChild(hint);
+        o.items.forEach((it, ix) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (it.svc ? ' on' : ''); b.textContent = `🎁 ${it.name} ${it.svc || 0}/${it.qty}`;
+          b.onclick = async () => { b.disabled = true; const items = o.items.map((x, j) => j === ix ? { ...x, svc: ((x.svc || 0) + 1) % (x.qty + 1) } : x);
+            try { const v = await N.setOrderSvc(o.id, items); Object.assign(o, v); renderOrders(); } catch (e) { b.textContent = '실패 · 다시'; b.disabled = false; } };
+          row.appendChild(b); });
+        c.appendChild(row); } }
     if (bt.children.length) c.appendChild(bt);
     addDel(c, o); box.appendChild(c);
   };
@@ -727,14 +747,14 @@ function renderByGuest(){
   if (!grp.size) { el.innerHTML = '<p class="sub">오늘 주문한 손님이 아직 없어요.</p>'; return; }
   const last = g => Math.max(...g.list.map(o => o.ms));
   [...grp.values()].sort((a, b) => last(b) - last(a)).forEach(g => {
-    const ok = g.list.filter(o => o.status !== 'rejected'), total = ok.reduce((a, o) => a + o.total, 0);
+    const ok = g.list.filter(o => o.status !== 'rejected'), total = ok.reduce((a, o) => a + o.total, 0), sw = ok.reduce((a, o) => a + o.svcW, 0);
     const per = {}; ok.forEach(o => o.items.forEach(it => { per[it.name] = (per[it.name] || 0) + it.qty; }));
     const gs = guestsNow.find(x => x.id === g.gid), seat = seatOf(g.gid), gone = gs && gs.left;
     const st = { new: '새 주문', accepted: '만드는 중', done: '완료', rejected: '거절' };
     const c = document.createElement('div'); c.className = 'ocard';
-    c.innerHTML = `<div class="hd"><b>${seat ? seat + ' · ' : ''}${escO(g.nick)}${gone ? ' 🚪' : ''}</b><small>${ok.length}건 · ${wonO(total)}</small></div>`
+    c.innerHTML = `<div class="hd"><b>${seat ? seat + ' · ' : ''}${escO(g.nick)}${gone ? ' 🚪' : ''}</b><small>${ok.length}건 · ${wonO(total)}${svcTxt(sw)}</small></div>`
       + `<div style="font-size:17px">${Object.entries(per).map(([n, q]) => `${escO(n)} ×${q}`).join(', ') || '(거절된 주문만 있어요)'}</div>`
-      + [...g.list].sort((a, b) => a.ms - b.ms).map(o => `<div class="bgline${o.status === 'rejected' ? ' rej' : ''}">${new Date(o.ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · <b>${o.items.map(it => `${escO(it.name)} ×${it.qty | 0}`).join(', ')}</b> · ${st[o.status] || ''}${o.note ? ` · 요청: ${escO(o.note)}` : ''}</div>`).join('');
+      + [...g.list].sort((a, b) => a.ms - b.ms).map(o => `<div class="bgline${o.status === 'rejected' ? ' rej' : ''}">${new Date(o.ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · <b>${o.items.map(itTxt).join(', ')}</b>${o.by === 'owner' ? ' · ✍️' : ''} · ${st[o.status] || ''}${o.note ? ` · 요청: ${escO(o.note)}` : ''}</div>`).join('');
     el.appendChild(c);
   });
 }
@@ -748,17 +768,52 @@ const escO = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;
     const grp = new Map(); ok.forEach(o => { const k = o.gid || ('n:' + o.nick); if (!grp.has(k)) grp.set(k, { nick: o.nick || '손님', list: [] }); grp.get(k).list.push(o); });
     const rows = [...grp.values()].filter(g => g.list.some(hit)).sort((a, b) => Math.min(...a.list.map(o => o.ms)) - Math.min(...b.list.map(o => o.ms)));
     const per = {}; ok.forEach(o => o.items.forEach(it => { per[it.name] = (per[it.name] || 0) + it.qty; }));
-    el.innerHTML = `<p class="sub">${day} · 주문 ${ok.length}건 · ${wonO(ok.reduce((a, o) => a + o.total, 0))}${f ? ` · '${escO(f)}' 주문한 손님 ${rows.length}명` : ` · 손님 ${rows.length}명`}</p>`
+    el.innerHTML = `<p class="sub">${day} · 주문 ${ok.length}건 · ${wonO(ok.reduce((a, o) => a + o.total, 0))}${svcTxt(ok.reduce((a, o) => a + o.svcW, 0))}${f ? ` · '${escO(f)}' 주문한 손님 ${rows.length}명` : ` · 손님 ${rows.length}명`}</p>`
       + (f ? '' : `<div class="ocard" style="font-size:15px">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([n, q]) => `${escO(n)} ×${q}`).join(', ') || '주문 없음'}</div>`)
-      + (rows.map(g => `<div class="ocard"><div class="hd"><b>${escO(g.nick)}</b><small>${g.list.length}건 · ${wonO(g.list.reduce((a, o) => a + o.total, 0))}</small></div>${g.list.sort((a, b) => a.ms - b.ms).map(o => `<div class="bgline">${tm(o.ms)} · ${o.items.map(it => { const s = `${escO(it.name)} ×${it.qty | 0}`; return f && it.name.includes(f) ? `<b style="color:#ffd36a">${s}</b>` : s; }).join(', ')}</div>`).join('')}</div>`).join('') || `<p class="sub">${f ? '그 메뉴를 주문한 손님이 없어요.' : '그날 주문이 없어요.'}</p>`); };
+      + (rows.map(g => `<div class="ocard"><div class="hd"><b>${escO(g.nick)}</b><small>${g.list.length}건 · ${wonO(g.list.reduce((a, o) => a + o.total, 0))}${svcTxt(g.list.reduce((a, o) => a + o.svcW, 0))}</small></div>${g.list.sort((a, b) => a.ms - b.ms).map(o => `<div class="bgline">${tm(o.ms)} · ${o.items.map(it => { const s = itTxt(it); return f && it.name.includes(f) ? `<b style="color:#ffd36a">${s}</b>` : s; }).join(', ')}</div>`).join('')}</div>`).join('') || `<p class="sub">${f ? '그 메뉴를 주문한 손님이 없어요.' : '그날 주문이 없어요.'}</p>`); };
   $('oldGo').onclick = go; $('oldFind').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); })();
+// 말로 받은 주문 넣기 (12월 17일 사장님: 큐알로 주문 안 하고 말로 주문한 손님)
+var menuNow = null, wkMine = new Set(), wkCat = 0, wkCart = [];
+function wkWhoFill(){ const sel = $('wkWho'); if (!sel) return; const v = sel.value;
+  const gs = N.onScreen(guestsNow, true).filter(g => !g.left);
+  sel.innerHTML = '<option value="">— 손님 고르기 —</option>' + gs.map(g => { const st = seatOf(g.id); return `<option value="${escO(g.id)}">${st ? escO(st) + ' · ' : ''}${escO(g.nick || '손님')}</option>`; }).join('') + '<option value="__new">✏️ 캐릭터 없는 손님 (이름 적기)</option>';
+  sel.value = [...sel.options].some(o => o.value === v) ? v : ''; $('wkName').hidden = sel.value !== '__new'; }
+function wkDraw(){ if (!$('wkCats') || !menuNow) return; const cats = menuNow.filter(c => c.items.length); if (wkCat >= cats.length) wkCat = 0;
+  $('wkCats').innerHTML = ''; cats.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (i === wkCat ? ' on' : ''); b.style.cssText = i === wkCat ? 'border-color:var(--glow);color:var(--glow)' : ''; b.textContent = c.name; b.onclick = () => { wkCat = i; wkDraw(); }; $('wkCats').appendChild(b); });
+  $('wkItems').innerHTML = ''; const c = cats[wkCat]; if (c) c.items.forEach(it => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = `${it.name} ${(it.price / 1000).toLocaleString()}k`;
+    b.onclick = () => { const f = wkCart.find(x => x.name === it.name); if (f) f.qty = Math.min(20, f.qty + 1); else if (wkCart.length < 20) wkCart.push({ name: it.name, price: it.price, icon: c.icon, qty: 1, svc: 0 }); wkCartDraw(); }; $('wkItems').appendChild(b); });
+  wkCartDraw(); }
+function wkCartDraw(){ const el = $('wkCart'); el.innerHTML = '';
+  if (!wkCart.length) { el.innerHTML = '<p class="sub" style="margin:0">위에서 메뉴를 누르면 여기에 담겨요.</p>'; return; }
+  wkCart.forEach((it, i) => { const d = document.createElement('div'); d.className = 'wkline';
+    d.innerHTML = `<span>${escO(it.name)} ×${it.qty}${it.svc ? ` <span class="svc">🎁${it.svc}</span>` : ''}</span>`;
+    [['−', () => { it.qty--; if (it.svc > it.qty) it.svc = it.qty; if (!it.qty) wkCart.splice(i, 1); }], ['+', () => { it.qty = Math.min(20, it.qty + 1); }], [`🎁 서비스 ${it.svc}`, () => { it.svc = (it.svc + 1) % (it.qty + 1); }]].forEach(([t, fn]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = t; b.onclick = () => { fn(); wkCartDraw(); }; d.appendChild(b); });
+    el.appendChild(d); });
+  const pay = wkCart.reduce((a, it) => a + (it.qty - it.svc) * it.price, 0), sv = wkCart.reduce((a, it) => a + it.svc * it.price, 0);
+  const t = document.createElement('p'); t.className = 'sub'; t.style.margin = '0'; t.innerHTML = `받을 돈 ${wonO(pay)}${svcTxt(sv)}`; el.appendChild(t); }
+$('walkBox').addEventListener('toggle', () => { if ($('walkBox').open) { wkWhoFill(); wkDraw(); } });
+$('wkWho').onfocus = wkWhoFill; $('wkWho').onchange = () => { $('wkName').hidden = $('wkWho').value !== '__new'; };
+$('wkGo').onclick = async () => { const who = $('wkWho').value, msg = $('wkMsg');
+  if (!who) { msg.textContent = '누구 주문인지 골라 주세요.'; return; }
+  if (!wkCart.length) { msg.textContent = '메뉴를 하나 이상 담아 주세요.'; return; }
+  let gid = '', nick = '';
+  if (who === '__new') { nick = $('wkName').value.trim(); if (!nick) { msg.textContent = '이름이나 자리를 적어 주세요.'; return; } }
+  else { const g = guestsNow.find(x => x.id === who); gid = who; nick = (g && g.nick) || '손님'; }
+  const rid = N.newOrderId(); wkMine.add(rid); $('wkGo').disabled = true; msg.textContent = '넣는 중…';
+  try { await N.ownerOrder({ gid, nick, items: wkCart, note: $('wkNote').value.trim(), rid });
+    const drink = wkCart.find(it => it.icon !== 'food');
+    if (gid) { N.announceOrder(gid, nick, (wkCart[0] || {}).icon, drink ? drink.name : '').catch(() => {}); if (drink) N.setGuestLast(gid, drink.name).catch(() => {}); }
+    msg.textContent = `넣었어요: ${nick} · ${wkCart.map(it => it.name + '×' + it.qty).join(', ')} (아래 '만드는 중'에 있어요)`; wkCart = []; $('wkNote').value = ''; wkCartDraw();
+  } catch (e) { msg.textContent = '넣지 못했어요. 인터넷·로그인 상태를 확인하고 다시 눌러 주세요.'; }
+  $('wkGo').disabled = false; };
 function startOrders(){
   N.watchOrders(list => {
-    const fresh = seenOrders ? list.filter(o => o.status === 'new' && !seenOrders.has(o.id)) : [];
+    const fresh = seenOrders ? list.filter(o => o.status === 'new' && !seenOrders.has(o.id) && !wkMine.has(o.id)) : [];
     seenOrders = new Set(list.map(o => o.id)); ordersNow = list; renderOrders();
     if (fresh.length) { if (alertOk) ding(); try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {} }
   });
-  N.watchMenu(c => { if (!menuDirty) { menuDraft = JSON.parse(JSON.stringify(c)); renderMenuEdit(); } });
+  N.watchMenu(c => { menuNow = c; wkDraw(); if (!menuDirty) { menuDraft = JSON.parse(JSON.stringify(c)); renderMenuEdit(); } });
 }
 // 오늘의 질문
 const Q_PRESETS = ['오늘 제일 잘한 일은?', '요즘 빠져 있는 것', '오늘 하루 한 단어로', '지금 제일 먹고 싶은 안주', '혼술할 때 듣는 노래', '최근에 웃겼던 일', '올해 꼭 하고 싶은 것'];
@@ -769,7 +824,7 @@ $('qOff').onclick = async () => { try { await N.setQuestion(''); if (ownerSt) ow
 // 마감 리포트
 function renderReport(){
   const os = (ordersNow || []).filter(o => o.kind !== 'call' && o.status !== 'rejected'), calls = (ordersNow || []).filter(o => o.kind === 'call').length;
-  const sales = os.reduce((a, o) => a + o.total, 0), cups = os.reduce((a, o) => a + o.items.reduce((b, it) => b + it.qty, 0), 0), guests = guestsNow.length;
+  const sales = os.reduce((a, o) => a + o.total, 0), svcSum = os.reduce((a, o) => a + o.svcW, 0), walkN = os.filter(o => o.by === 'owner').length, cups = os.reduce((a, o) => a + o.items.reduce((b, it) => b + it.qty, 0), 0), guests = guestsNow.length;
   const per = {}; os.forEach(o => o.items.forEach(it => { const k = it.name; per[k] = per[k] || { q: 0, w: 0 }; per[k].q += it.qty; per[k].w += it.qty * it.price; }));
   const top = Object.entries(per).sort((a, b) => b[1].q - a[1].q || b[1].w - a[1].w).slice(0, 5);
   const hours = {}; os.forEach(o => { const h = new Date(o.ms).getHours(); hours[h] = (hours[h] || 0) + o.total; });
@@ -778,11 +833,11 @@ function renderReport(){
   const gCount = {}; guestsNow.forEach(g => { if (g.ms) { const h = new Date(g.ms).getHours(); gCount[h] = (gCount[h] || 0) + 1; } });
   const topMax = Math.max(1, ...top.map(([, v]) => v.q));
   $('report').innerHTML = `<div class="rep"><div class="kpis">
-    <div class="kpi"><small>오늘 손님</small><b>${guests}명</b></div><div class="kpi"><small>주문 매출 (앱 주문 기준)</small><b>${sales.toLocaleString()}원</b></div>
+    <div class="kpi"><small>오늘 손님</small><b>${guests}명</b></div><div class="kpi"><small>주문 매출 (서비스 뺀 금액)</small><b>${sales.toLocaleString()}원</b></div>
     <div class="kpi"><small>주문 ${os.length}건 · 잔/메뉴</small><b>${cups}개</b></div><div class="kpi"><small>손님 1명당</small><b>${guests ? Math.round(sales / guests).toLocaleString() : 0}원</b></div></div>
     <div><h3 style="margin:0 0 6px;font-weight:400;color:var(--glow)">많이 나간 메뉴 TOP 5</h3><div class="bars">${top.length ? top.map(([k, v], i) => `<div class="bar"><span>${i + 1}. ${escO(k).slice(0, 7)}</span><i style="width:${v.q / topMax * 100}%"></i><span>${v.q}개</span></div>`).join('') : '<p class="sub">아직 주문이 없어요.</p>'}</div></div>
     <div><h3 style="margin:0 0 6px;font-weight:400;color:var(--glow)">시간대별 (매출 · 새로 온 손님)</h3><div class="bars">${hk.length ? hk.map(h => `<div class="bar"><span>${String(h).padStart(2, '0')}시</span><i style="width:${Math.max(2, hours[h] / hmax * 100)}%"></i><span>${(hours[h] / 1000).toFixed(0)}k · ${gCount[h] || 0}명</span></div>`).join('') : '<p class="sub">아직 기록이 없어요.</p>'}</div></div>
-    <p class="sub" style="font-size:13px">호출 ${calls}번 · 매출은 앱으로 들어온 주문만 계산해요 (말로 받은 주문, 바틀 할인은 빠져요).</p></div>`;
+    <p class="sub" style="font-size:13px">호출 ${calls}번 · 🎁 서비스 ${svcSum.toLocaleString()}원 · ✍️ 말로 받아 넣은 주문 ${walkN}건 포함 · 리모컨에 안 넣은 주문, 바틀 할인은 빠져요.</p></div>`;
 }
 $('repBtn').onclick = renderReport;
 // 주문 놓침 방지: 2분 넘게 접수 안 한 주문/호출은 한 번 더 울림

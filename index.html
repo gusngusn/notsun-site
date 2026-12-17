@@ -1309,7 +1309,7 @@ function renderOrders(){
     const d = document.createElement('div'); d.className = 'ostat ' + o.status;
     if (o.kind === 'call') { d.innerHTML = `<b>${o.status === 'new' ? '🙋 사장님께 알렸어요' : '👍 사장님이 확인했어요'}</b><small>${escH(o.items.map(it => it.name).join(', '))}</small>`; el.appendChild(d); return; }
     const msg = { new: '⏳ 주문 확인 중이에요', accepted: '🍳 주문 접수! 지금 만들고 있어요', done: '🍸 준비 완료! 맛있게 드세요', rejected: '⚠️ 주문을 확인하지 못했어요. 바에 말씀해 주세요' }[o.status] || '';
-    d.innerHTML = `<b>${msg}</b><small>${escH(o.items.map(it => it.name + ' ×' + it.qty).join(', '))} · ${won(o.total)}</small>`;
+    d.innerHTML = `<b>${msg}</b><small>${escH(o.items.map(it => it.name + ' ×' + it.qty + (it.svc ? ' 🎁서비스' : '')).join(', '))} · ${won(o.total)}</small>`;
     el.appendChild(d); });
   const h = $('hubOrders'); if (h) { h.innerHTML = el.innerHTML; }
   const real = myOrders.filter(o => o.kind !== 'call' && o.status !== 'rejected'), cnt = real.reduce((a, o) => a + o.items.reduce((b, it) => b + it.qty, 0), 0), sum = real.reduce((a, o) => a + o.total, 0);
