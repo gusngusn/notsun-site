@@ -18,10 +18,15 @@
   #pui{position:fixed;inset:0;pointer-events:none;z-index:8;font-family:"Do Hyeon",system-ui,sans-serif}
   #joy{position:absolute;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,#ffffff14,#ffffff08);border:2px solid #ffffff38;pointer-events:auto;touch-action:none}
   #joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#ffb27acc;box-shadow:0 0 18px #ffb27a88;transition:transform .08s}
-  #pbtns{position:absolute;right:14px;bottom:calc(30px + env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:end}
+  #pbtns{position:absolute;right:12px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center}
+  #pui #pbtns button{width:58px;height:58px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#1a1214d9;border:1px solid #ffffff26;box-shadow:0 4px 12px #0007}
+  #pui #pbtns button b{font-size:23px;font-weight:400;line-height:1} #pui #pbtns button span{font-size:12px;line-height:1;opacity:.9}
+  #pui #pbtns button.hot{background:#ffb27a;color:#1b0d0d;border-color:#ffb27a}
+  #pctx{position:absolute;left:156px;right:80px;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
+  #pui #pctx button{border-radius:999px;padding:10px 14px;font-size:16px;line-height:1.15;max-width:100%}
   #pui button{pointer-events:auto;font:18px "Do Hyeon",sans-serif;border:0;border-radius:14px;padding:12px 16px;background:#1e1416e6;color:#f6eee6;border:1px solid #3a2a2b;box-shadow:0 4px 14px #0008}
   #pui button.hot{background:#ffb27a;color:#1b0d0d;border-color:#ffb27a}
-  #pemo{position:absolute;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:8px;background:#140c0de6;border:1px solid #3a2a2b;border-radius:18px;padding:10px;box-shadow:0 6px 20px #000a}
+  #pemo{position:absolute;right:80px;bottom:calc(150px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:8px;background:#140c0de6;border:1px solid #3a2a2b;border-radius:18px;padding:10px;box-shadow:0 6px 20px #000a}
   #pemo[hidden]{display:none}
   #pui button.near{background:#2a1a3a;border-color:#8a6aff;color:#fff;animation:pnb 1.6s ease-in-out infinite}@keyframes pnb{50%{box-shadow:0 0 0 6px #8a6aff44}}
   #pemo .ttl{grid-column:1/-1;color:#e8d8cc;font-size:15px;text-align:center;padding:2px 0 4px}
@@ -32,7 +37,7 @@
   `;
   document.head.appendChild(st);
   const ui = document.createElement('div'); ui.id = 'pui';
-  ui.innerHTML = `<div id="joy"><i></i></div><div id="pbtns"><button id="pAll" hidden>🔭 매장 전체 보기</button><button id="pSit" hidden>🪑 내 자리에 앉기</button><button id="pPick" class="hot" hidden></button><button id="pNear" class="near" hidden></button><button id="pEmo">🙂 동작</button><button id="pMenu" class="hot">🍸 메뉴판 · 주문</button></div><div id="pemo" hidden></div><div id="pflash"></div><div id="ptip">왼쪽 동그라미를 밀면 내 캐릭터가 걸어요 · 화면을 밀면 둘러봐요</div>`;
+  ui.innerHTML = `<div id="joy"><i></i></div><div id="pctx"><button id="pPick" class="hot" hidden></button><button id="pNear" class="near" hidden></button></div><div id="pbtns"><button id="pSit" hidden><b>🪑</b><span>내 자리</span></button><button id="pAll"><b>🔭</b><span>전체</span></button><button id="pEmo"><b>🙂</b><span>동작</span></button><button id="pMenu" class="hot"><b>🍸</b><span>주문</span></button></div><div id="pemo" hidden></div><div id="pflash"></div><div id="ptip">왼쪽 동그라미를 밀면 내 캐릭터가 걸어요 · 화면을 밀면 둘러봐요</div>`;
   document.body.appendChild(ui);
   const $ = id => document.getElementById(id);
   setTimeout(() => { $('ptip').style.opacity = 0; }, 7000);
@@ -146,7 +151,7 @@
   window.PHONE_PICK_TICK = t => { if (t - pickAt < 200) return; pickAt = t;
     if (!entered) { const s = findSeated(); if (s) { entered = true; let seen = ''; try { seen = localStorage.getItem(ENTER_KEY) || ''; } catch (e) {}
         const fixed = (() => { try { return !!(ownerState && ownerState.seats && ownerState.seats[ME_ID]) || !!N.pickOf(ME_ID); } catch (e) { return false; } })();
-        if (!seen && !fixed && standUp()) { walker.grp.position.set(1.8, 0, 2.75); face = Math.PI; ov = false; camYaw = 0;
+        if (!seen && !fixed && standUp()) { walker.grp.position.set(1.8, 0, 2.75); face = Math.PI; ov = true; ovNear = false; ovDist = 10.6 * WIDE; camYaw = 0;
           try { localStorage.setItem(ENTER_KEY, 'in'); } catch (e) {} tip('🚪 입구예요! 앉고 싶은 빈자리로 걸어가서 「🪑 여기 앉기」를 눌러요'); } } }
     pickSeat = nearSeat(); const b = $('pPick');
     if (pickSeat == null) { b.hidden = true; return; } const s = ALLSEATS[pickSeat]; b.hidden = false; if (!picking) b.textContent = `🪑 여기 앉기 · ${s.kind || '자리'}`; };
@@ -154,7 +159,7 @@
     el.textContent = m; el.hidden = false; clearTimeout(tip.t); tip.t = setTimeout(() => { el.hidden = true; }, 9000); }
   $('pSit').onclick = sitDown;
   $('pMenu').onclick = () => post({ t: 'menu' });
-  $('pAll').onclick = () => { ov = true; ovNear = false; ovDist = 10.6 * WIDE; };
+  $('pAll').onclick = () => { if (ov && !ovNear) { if (walking) ov = false; else { ovNear = true; ovDist = OV_NEAR; } } else { ov = true; ovNear = false; ovDist = 10.6 * WIDE; } };
 
   // ---------- 부딪힘 ----------
   const HW = RW / 2 - .22, HD = RD / 2 - .22;
@@ -170,7 +175,7 @@
   joy.addEventListener('pointerup', jEnd); joy.addEventListener('pointercancel', jEnd);
   // 둘러보기(한 손가락) · 가까이/멀리(두 손가락). 전체 보기(ov)와 따라가기는 각도·거리를 따로 기억
   // 12-19 사장님 "좀 크게, 너무 복잡해서 움직이기 힘들어": 첫 화면은 같은 각도로 내 자리 둘레만 가깝게(ovNear), '매장 전체 보기'를 누르면 전체 · 걷는 카메라도 더 가깝게
-  const OV_NEAR = 5; let camYaw = 0, camPitch = .5, camDist = 2.5, ov = true, ovNear = true, ovYaw = 0, ovPitch = .95, ovDist = OV_NEAR; const touches = new Map(); let pinch = 0;
+  const OV_NEAR = 5; let camYaw = 0, camPitch = .5, camDist = 2.5, ov = true, ovNear = false, ovYaw = 0, ovPitch = .95, ovDist = 10.6 * WIDE;   // 12-19 사장님: 처음엔 매장 전체가 한눈에 const touches = new Map(); let pinch = 0;
   cv.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
   cv.addEventListener('pointermove', e => { const p = touches.get(e.pointerId); if (!p) return;
     if (touches.size === 1) { const dx = e.clientX - p.x, dy = e.clientY - p.y; if (ov) { ovYaw -= dx / innerWidth * 3.2; ovPitch = Math.max(.35, Math.min(1.45, ovPitch + dy / innerHeight * 1.6)); } else { camYaw -= dx / innerWidth * 3.2; camPitch = Math.max(.05, Math.min(1.1, camPitch + dy / innerHeight * 1.6)); } }
@@ -223,7 +228,7 @@
       if (c.sit) { CHAR3D.seatFix(c); CHAR3D.pose(c, t, 0, 'sit'); } else CHAR3D.pose(c, t, c.walking ? .8 : 0, 'stand'); if (c.emote) CHAR3D.emote(c, t); });
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i], k = (t - f.t0) / (f.life || 1600); if (k < 0) { f.sp.visible = false; continue; } f.sp.visible = true; if (k > 1) { scene.remove(f.sp); fx.splice(i, 1); continue; } if (!f.still) f.sp.position.y += .006; f.sp.position.x += f.vx * .01; f.sp.material.opacity = 1 - k; }
     // 단추
-    $('pSit').hidden = !walking; $('pAll').hidden = ov && !ovNear;
+    $('pSit').hidden = !walking; { const full = ov && !ovNear, h = full ? '<b>🎯</b><span>내 쪽</span>' : '<b>🔭</b><span>전체</span>'; const b = $('pAll'); if (b.__h !== h) { b.__h = h; b.innerHTML = h; } }
     // 카메라: 내 캐릭터 뒤 위에서 따라감(벽 밖으로는 안 나감)
     const cy = Math.sin(camPitch) * camDist, ch = Math.cos(camPitch) * camDist;
     const W = WIDE, tW = new THREE.Vector3(tgt.x * W, tgt.y, tgt.z * W);   // 넓힌 매장: 위치(tgt)는 원래 좌표, 카메라는 넓힌 좌표

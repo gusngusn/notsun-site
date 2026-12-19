@@ -86,7 +86,7 @@
     const tgt = T0.k === 'o' ? { k: 'o', name: T0.name } : { k: 'g', name: T0.name, key: T0.key || (T0.c ? keyOf(T0.c) : '') };
     if (tgt.k === 'g' && !tgt.key) { box.innerHTML = `<h4>✉️ ${esc(tgt.name)}님은 메시지를 받을 수 없어요</h4><div class="note">QR로 들어온 손님에게만 보낼 수 있어요.</div><div class="row"><button data-x>닫기</button></div>`; box.hidden = false; box.querySelector('[data-x]').onclick = () => box.hidden = true; return; }
     box.innerHTML = `<h4>✉️ ${esc(tgt.name)}${tgt.k === 'o' || /님$/.test(tgt.name) ? '' : '님'}께 메시지</h4><div class="chips">${QUICK[tgt.k].map(q => `<button>${esc(q)}</button>`).join('')}</div>
-      <textarea maxlength="60" placeholder="하고 싶은 말 (60자까지)"></textarea><div class="note">${tgt.k === 'o' ? '사장님 휴대폰 알림으로 가요.' : '이 손님 폰에만 보여요. 매장 스크린엔 안 떠요.'}</div>
+      <textarea maxlength="60" placeholder="하고 싶은 말 (60자까지)"></textarea><div class="note">${tgt.k === 'o' ? '사장님 리모컨과 휴대폰 알림으로 가요.' : '이 손님 폰에만 보여요. 매장 스크린엔 안 떠요.'}</div>
       <div class="row"><button data-x>닫기</button><button class="go" data-go>보내기</button></div>`;
     box.hidden = false; const ta = box.querySelector('textarea'), note = box.querySelector('.note');
     box.querySelectorAll('.chips button').forEach(b => b.onclick = () => { ta.value = b.textContent; ta.focus(); });
@@ -94,8 +94,12 @@
     box.querySelector('[data-go]').onclick = async () => { const tx = ta.value.trim().slice(0, 60); if (!tx) { ta.focus(); return; } const info = myInfo(me), go = box.querySelector('[data-go]'); go.disabled = true;
       try {
         if (tgt.k === 'o') { if (Date.now() - ownerAt < 20000) { note.textContent = '조금 뒤에 다시 보내 주세요 (20초).'; go.disabled = false; return; }
-          const r = await fetch('/.netlify/functions/ntfy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: `💬 ${info.nick} 손님 메시지${info.seat ? ' · ' + info.seat : ''}`, message: tx, priority: 4, tags: ['speech_balloon'] }) });
-          if (!r.ok) throw new Error(r.status === 404 ? 'test' : 'send'); ownerAt = Date.now(); }
+          // 12-19 사장님 "사장한테 메시지가 안 돼": 리모컨 '손님 메시지' 칸(RTDB omsg)에 넣고 + 휴대폰 알림(ntfy)도 같이 · 둘 중 하나만 돼도 보낸 걸로
+          const m = { fu: LIVE ? myKey : ME_ID, fg: ME_ID, fn: info.nick.slice(0, 10), st: (info.seat || '').slice(0, 10), tx, t: Date.now() };
+          const a = new Promise((ok, no) => whenReady(() => { if (LIVE) db.ref(`omsg/${day}`).push(m).then(ok, no); else { const l = lsGet('nsnet-omsg-' + day, []); l.push(m); lsSet('nsnet-omsg-' + day, l.slice(-60)); ok(); } }));
+          const b = fetch('/.netlify/functions/ntfy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: `💬 ${info.nick} 손님 메시지${info.seat ? ' · ' + info.seat : ''}`, message: tx, priority: 4, tags: ['speech_balloon'] }) }).then(r => { if (!r.ok) throw 0; });
+          const res = await Promise.allSettled([Promise.race([a, new Promise((_, no) => setTimeout(no, 8000))]), b]);
+          if (!res.some(x => x.status === 'fulfilled')) throw new Error('send'); ownerAt = Date.now(); }
         else await sendMsg(tgt.key, { fu: LIVE ? myKey : ME_ID, fg: ME_ID, fn: info.nick.slice(0, 10), tx, t: Date.now() });
         try { say(me, '✉️ 보냈어요!'); } catch (e) {} box.hidden = true;
       } catch (e) { note.textContent = e.message === 'test' ? '시험 서버라 사장님 폰엔 안 가요(진짜 사이트에선 가요).' : '못 보냈어요. 잠시 뒤 다시 해 주세요.'; go.disabled = false; } };

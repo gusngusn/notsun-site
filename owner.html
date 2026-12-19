@@ -115,6 +115,7 @@ input[type=text],input[type=email],input[type=password]{font:19px/1.2 "Do Hyeon"
     <section id="orderSec">
       <h2>주문 <span class="badge" id="newCount" hidden>0</span></h2>
       <button class="btn primary" id="alertOn">🔔 주문 알림 소리 켜기</button>
+      <details class="pastbox" id="omsgBox" open><summary id="omsgSum">💬 손님 메시지 (오늘 0개)</summary><div class="list" id="omsgList" style="margin-top:8px"><p class="sub">손님 폰 3D 매장에서 사장님께 보낸 말이 여기 떠요.</p></div></details>
       <p class="sub" id="alertState">주문이 들어오면 '띵동' 소리와 진동이 울려요. 이 화면을 켜둔 채로 두세요.</p>
       <details class="pastbox" id="walkBox"><summary>✍️ 말로 받은 주문 넣기 (큐알 안 쓴 손님)</summary><div class="wk">
         <label class="sub">누구 주문? <select id="wkWho"></select></label>
@@ -379,8 +380,16 @@ let owners = N.DEFAULT_OWNERS.map(o => ({ ...o, lines: [...o.lines] })), who = 0
 $('email').value = N.OWNER_EMAIL;
 $('mode').textContent = N.LIVE ? '' : '데모 모드 (config.js 설정 전 · 이 기기 안에서만 동작)';
 
+// 12-19 손님 → 사장님 메시지(실시간 데이터베이스 omsg/영업일) · 새 메시지면 띵동·진동
+function watchOmsg(){ const day = N.bizDate(); let seen = -1;
+  const show = list => { list = (list || []).filter(m => m && m.tx).sort((a, b) => (b.t || 0) - (a.t || 0));
+    $('omsgSum').textContent = `💬 손님 메시지 (오늘 ${list.length}개)`;
+    $('omsgList').innerHTML = list.length ? list.slice(0, 30).map(m => `<div style="padding:8px 10px;border:1px solid var(--line);border-radius:6px"><b>${escO(m.fn || '손님')}</b>${m.st ? ` <span class="sub">· ${escO(m.st)}</span>` : ''} <span class="sub" style="float:right">${new Date(m.t || 0).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span><div style="font-size:19px;margin-top:4px">${escO(m.tx)}</div></div>`).join('') : '<p class="sub">아직 없어요.</p>';
+    if (seen >= 0 && list.length > seen) { if (alertOk) ding(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} $('omsgBox').open = true; } seen = list.length; };
+  if (!N.LIVE) { const k = 'nsnet-omsg-' + day, rd = () => { try { show(JSON.parse(localStorage.getItem(k)) || []); } catch (e) { show([]); } }; rd(); addEventListener('storage', e => { if (e.key === k) rd(); }); setInterval(rd, 2000); return; }
+  N.rtdb().then(db => { if (!db) return; db.ref('omsg/' + day).limitToLast(60).on('value', s => { const v = s.val() || {}; show(Object.keys(v).map(k => v[k])); }, () => { $('omsgList').innerHTML = '<p class="sub">메시지 칸을 못 읽었어요.</p>'; }); }).catch(() => {}); }
 function start(){
-  if (started) return; started = true;
+  if (started) return; started = true; try { watchOmsg(); } catch (e) { console.error(e); }
   $('login').hidden = true; $('app').hidden = false; $('logout').hidden = !N.LIVE;
   N.watchOwner(st => { ownerSt = st; offNow = (st.owners || []).map((o, i) => o.off ? i : -1).filter(i => i >= 0); renderOff(); if (typeof reqUi === 'function') setTimeout(reqUi, 0); if (typeof host !== 'undefined' && host) host.feed(st.game); theme = st.theme || 'auto'; seats = st.seats || {}; ev = { lucky: st.lucky, best: st.best, vip: st.vip || [], bdays: st.bdays || [] }; if (st.ntfy && !$('ntfyTopic').value) $('ntfyTopic').value = st.ntfy; if (st.wifi && !wifiTouched) { $('wifiS').value = st.wifi.s; $('wifiP').value = st.wifi.p; } renderThemes(); renderMap(); renderGuests(guestsNow); renderLucky(); renderQNow(); if (!dirty) { owners = st.owners.map(o => ({ ...o, lines: [...o.lines] })); renderOwners(); renderWho(); } });
   // 촬영용 가상 손님
