@@ -63,7 +63,7 @@
   // ---------- 동작: 내 폰에서만 보임(매장 스크린·다른 손님 폰엔 안 보임 · 저장 안 함) ----------
   const EMOTES = [['wave', '👋', '손 흔들기', '안녕하세요!'], ['dance', '💃', '춤추기', '♪ ♫'], ['jump', '🦘', '점프', '야호!'], ['bow', '🙇', '꾸벅 인사', '반가워요'], ['heart', '💗', '머리 하트', '💗'], ['clap', '👏', '박수', '짝짝짝!'],
     ['think', '🤔', '고민 중', '음… 뭐 마시지?'], ['sleep', '😴', '꾸벅꾸벅', 'Zzz…'], ['v', '✌️', '브이', '찰칵 ✌️'], ['spin', '🌀', '빙글', '빙그르르~'], ['cheer', '🙌', '만세', '최고!'], ['shy', '🙈', '부끄', '부끄부끄…']];
-  let pemoMode = '';
+  let pemoMode = '', withT = null;   // 12-19 사장님: 고른 상대는 붙잡아 둠(상대가 움직여도 창 안 꺼짐)
   window.PHONE_ME = () => { const c = myChar(); return c ? { nick: c.nick || '', gid: ME_ID } : null; };
   const showEmo = () => { pemoMode = 'emo'; $('pemo').innerHTML = EMOTES.map(([k, ic, nm]) => `<button data-k="${k}"><b>${ic}</b>${nm}</button>`).join(''); };
   $('pEmo').onclick = () => { if (!$('pemo').hidden && pemoMode === 'emo') { $('pemo').hidden = true; return; } showEmo(); $('pemo').hidden = false; };
@@ -94,7 +94,7 @@
     try { OWNERS3D.forEach(c => { if (!c.grp.visible) return; const d = dist(c.grp.position); if (d < 1.5 && d < bd) { bd = d; best = { k: 'o', c, name: c.nick || '사장님' }; } }); } catch (e) {}
     try { CATS.forEach((g, i) => { if (!g.visible) return; const d = dist(g.position); if (d < 1.0 && d < bd) { bd = d; best = { k: 'c', g, i, name: i ? '록이' : '말숙이' }; } }); } catch (e) {}
     return best; }
-  $('pNear').onclick = () => { if (!near) return; pemoMode = 'with'; $('pemo').innerHTML = `<div class="ttl">${near.name.replace(/[<>&]/g, '')}${near.k === 'c' ? '와' : /님$/.test(near.name) ? '과' : '님과'}</div>` + WITH[near.k].map(([k, ic, nm]) => `<button data-a="${k}"><b>${ic}</b>${nm}</button>`).join(''); $('pemo').hidden = false; };
+  $('pNear').onclick = () => { if (!near) return; pemoMode = 'with'; withT = near; $('pemo').innerHTML = `<div class="ttl">${near.name.replace(/[<>&]/g, '')}${near.k === 'c' ? '와' : /님$/.test(near.name) ? '과' : '님과'}</div>` + WITH[near.k].map(([k, ic, nm]) => `<button data-a="${k}"><b>${ic}</b>${nm}</button>`).join(''); $('pemo').hidden = false; };
   const lookEach = (me, tc, ms) => { const p = me.grp.position, q = tc.grp ? tc.grp.position : tc.position, u = performance.now() + (ms || 4000);
     if (me === walker) face = Math.atan2(q.x - p.x, q.z - p.z); else me.lookAt = { x: q.x, z: q.z, until: u };
     if (tc.grp) tc.lookAt = { x: p.x, z: p.z, until: u }; };
@@ -105,7 +105,7 @@
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); sp.scale.set(.8, .2, 1); sp.position.set(pos.x, pos.y + h, pos.z); scene.add(sp); fx.push({ sp, t0: performance.now(), vx: 0, life: 2600, still: 1 }); }
   function iconsAt(pos, h, ic, n) { floatIcon({ grp: { position: { x: pos.x, y: pos.y + h - 1.1, z: pos.z } }, topY: 1.2 }, ic, n); }
   const catFx = [];
-  function doWith(a) { const me = myChar(), T0 = near; if (!me || !T0) return; const nm = T0.name;
+  function doWith(a) { const me = myChar(), T0 = withT || near; if (!me || !T0) return; const nm = T0.name;
     if (a === 'msg') { if (window.NET3D) NET3D.compose(T0, me); return; }
     if (T0.k === 'c') { const g = T0.g; lookEach(me, g, 3000); emo(me, a === 'play' ? 'wave' : 'pet'); catFx.push({ g, k: a, t0: performance.now() });
       if (a === 'pet') { say(me, `${nm} 쓰담쓰담`); later(500, () => { textAt(g.position, .55, '골골골~ 💗'); iconsAt(g.position, .5, '💗', 5); }); try { N.petCat(ME_ID, T0.i); } catch (e) {} }
@@ -129,7 +129,7 @@
     else if (a === 'hi5') { emo(me, 'hi5'); emo(tc, 'hi5'); say(me, '하이파이브!'); later(520, () => { say(tc, '짝! 즐겁게 놀아요'); floatIcon(tc, '✨', 3); }); }
   }
   window.PHONE_NEAR_TICK = t => {
-    if (t - nearAt > 250) { nearAt = t; near = findNear(); const b = $('pNear'); if (near) { b.hidden = false; b.textContent = `💬 ${near.name}${near.k === 'c' ? '와' : /님$/.test(near.name) ? '과' : '님과'}`; } else { b.hidden = true; if (pemoMode === 'with') $('pemo').hidden = true; } }
+    if (t - nearAt > 250) { nearAt = t; near = findNear(); const b = $('pNear'); if (near) { b.hidden = false; b.textContent = `💬 ${near.name}${near.k === 'c' ? '와' : /님$/.test(near.name) ? '과' : '님과'}`; } else { b.hidden = true; } }
     for (let i = catFx.length - 1; i >= 0; i--) { const f = catFx[i], el = t - f.t0, R = f.g.children[0]; if (!R) { catFx.splice(i, 1); continue; }
       if (el > 2400) { R.position.y = 0; R.rotation.y = 0; catFx.splice(i, 1); continue; }
       if (f.k === 'pet') R.position.y = Math.abs(Math.sin(el / 160)) * .02;
@@ -175,15 +175,15 @@
   joy.addEventListener('pointerup', jEnd); joy.addEventListener('pointercancel', jEnd);
   // 둘러보기(한 손가락) · 가까이/멀리(두 손가락). 전체 보기(ov)와 따라가기는 각도·거리를 따로 기억
   // 12-19 사장님 "좀 크게, 너무 복잡해서 움직이기 힘들어": 첫 화면은 같은 각도로 내 자리 둘레만 가깝게(ovNear), '매장 전체 보기'를 누르면 전체 · 걷는 카메라도 더 가깝게
-  const OV_NEAR = 5; let camYaw = 0, camPitch = .5, camDist = 2.5, ov = true, ovNear = false, ovYaw = 0, ovPitch = .95, ovDist = 10.6 * WIDE;   // 12-19 사장님: 처음엔 매장 전체가 한눈에 const touches = new Map(); let pinch = 0;
+  const OV_NEAR = 5; let camYaw = 0, camPitch = .5, camDist = 2.5, ov = true, ovNear = false, ovYaw = 0, ovPitch = .95, ovDist = 10.6 * WIDE; /* 12-19 사장님: 처음엔 매장 전체가 한눈에 */ const touches = new Map(); let pinch = 0; const OV_MAX = 10.6 * WIDE + 1;
   cv.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
   cv.addEventListener('pointermove', e => { const p = touches.get(e.pointerId); if (!p) return;
     if (touches.size === 1) { const dx = e.clientX - p.x, dy = e.clientY - p.y; if (ov) { ovYaw -= dx / innerWidth * 3.2; ovPitch = Math.max(.35, Math.min(1.45, ovPitch + dy / innerHeight * 1.6)); } else { camYaw -= dx / innerWidth * 3.2; camPitch = Math.max(.05, Math.min(1.1, camPitch + dy / innerHeight * 1.6)); } }
     p.x = e.clientX; p.y = e.clientY;
-    if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) { if (ov) ovDist = Math.max(4, Math.min(13, ovDist * pinch / d)); else camDist = Math.max(1.3, Math.min(5.5, camDist * pinch / d)); } pinch = d; } });
+    if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) { if (ov) ovDist = Math.max(4, Math.min(OV_MAX, ovDist * pinch / d)); else camDist = Math.max(1.3, Math.min(5.5, camDist * pinch / d)); } pinch = d; } });
   const tEnd = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; };
   cv.addEventListener('pointerup', tEnd); cv.addEventListener('pointercancel', tEnd);
-  cv.addEventListener('wheel', e => { const k = e.deltaY > 0 ? 1.1 : .9; if (ov) ovDist = Math.max(4, Math.min(13, ovDist * k)); else camDist = Math.max(1.3, Math.min(5.5, camDist * k)); }, { passive: true });
+  cv.addEventListener('wheel', e => { const k = e.deltaY > 0 ? 1.1 : .9; if (ov) ovDist = Math.max(4, Math.min(OV_MAX, ovDist * k)); else camDist = Math.max(1.3, Math.min(5.5, camDist * k)); }, { passive: true });
   // 시험용: 컴퓨터 방향키
   const keys = new Set(); addEventListener('keydown', e => keys.add(e.key)); addEventListener('keyup', e => keys.delete(e.key));
 

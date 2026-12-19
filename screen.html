@@ -1944,7 +1944,7 @@ try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {})
   setInterval(() => { const keep = /info/.test(location.hash); if (!keep && performance.now() - t0 > 40000) { el.remove(); return; }
     const gl = renderer.getContext(), db = renderer.getDrawingBufferSize(new THREE.Vector2());
     el.textContent = `화질 단계 ${LQ} · 창 ${innerWidth}×${innerHeight} · 기기배율 ${(devicePixelRatio || 1).toFixed(2)} · 그리는 크기 ${db.x}×${db.y} · 초당 ${window.__fps || '-'}장 · 다듬기 ${gl.getContextAttributes().antialias ? '켬' : '끔'}`; }, 1000); }
-function unlock3d(){ const d = document.documentElement; d.requestFullscreen && d.requestFullscreen().catch(() => {}); try { N.enableSound && N.enableSound(); } catch (e) {} }
+function unlock3d(){ const d = document.documentElement; if (!(typeof PHONE !== 'undefined' && PHONE)) d.requestFullscreen && d.requestFullscreen().catch(() => {}); /* 12-19 손님 폰은 전체 화면 안 함(누를 때마다 흰 안내가 뜸) */ try { N.enableSound && N.enableSound(); } catch (e) {} }
 addEventListener('click', unlock3d); addEventListener('keydown', e => { if (['Enter', ' ', 'NumpadEnter'].includes(e.key) || e.keyCode === 23) unlock3d(); });
 
 // 등장·퇴장 움직임 + 불꽃
