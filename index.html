@@ -148,7 +148,7 @@ details.fold{border:1.5px solid var(--glow);background:linear-gradient(180deg,#2
 .wcbtn.new{animation:wcPulse 1.8s ease-in-out infinite;border-color:#7ee08a}
 .closedbox{border:1.5px solid #c9a2ff;background:#1a1424;border-radius:14px;padding:14px;margin:8px 0;display:grid;gap:4px;text-align:center}.closedbox[hidden]{display:none}.closedbox b{font:19px "Do Hyeon",sans-serif;color:#e6d4ff}.closedbox small{color:#c8bcd6;font-size:14px;line-height:1.5}
 .storybox{width:100%;box-sizing:border-box;border:1px solid #7a2a26;background:linear-gradient(180deg,#2a0f10,#1a0b0c);border-radius:14px;padding:14px;display:grid;gap:8px;justify-items:center;text-align:center}.storybox p{margin:0;color:#f3d6c8;font-size:15px;line-height:1.5}.storybox .tg b{font-weight:400;color:#ff9f86;font-family:"Do Hyeon",sans-serif;font-size:18px}.storybox small{color:#b89a90;font-size:12.5px;line-height:1.5}
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);background:#140d0e;border-top:1px solid #3a2a26;padding:4px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-shadow:0 -6px 20px #0008}.bnav[hidden]{display:none}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);background:#140d0e;border-top:1px solid #3a2a26;padding:4px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-shadow:0 -6px 20px #0008}.bnav[hidden]{display:none}
 .bnav button{background:none;border:0;color:#bfaea6;display:grid;justify-items:center;gap:1px;font-size:21px;padding:6px 0 4px;min-height:54px;font-family:inherit}.bnav button span{font-size:12.5px}.bnav button.on{color:#ffd36a}.bnav button.on span{font-weight:700}
 .solo3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sbtn{display:grid;justify-items:center;gap:2px;padding:12px 4px;border-radius:12px;border:1px solid var(--line);background:#1e1416;color:var(--ink);font:24px "Do Hyeon",sans-serif;cursor:pointer}.sbtn b{font-weight:400;font-size:16px}.sbtn small{font-size:11.5px;color:var(--muted)}.sbtn.live{border-color:#ffd36a;animation:wcPulse 1.8s ease-in-out infinite}.sbtn.live small{color:#ffd36a}.solo4{grid-template-columns:repeat(4,1fr);margin-top:6px}.solo4 .sbtn{padding:10px 2px}.solo4 .sbtn b{font-size:14.5px}.solo4 .sbtn small{font-size:10.5px}
 .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.tcard{aspect-ratio:2/3;border-radius:12px;border:2px solid #ffd36a88;background:repeating-linear-gradient(45deg,#2a1838 0 8px,#22122e 8px 16px);color:#ffd36a;font-size:34px;cursor:pointer;display:grid;place-items:center}.tcard:active{transform:scale(.96)}
@@ -367,7 +367,15 @@ body:has(.catcard) .toast{top:104px}
 </div>
 <div class="cartbar" id="cartbar" hidden><button class="btn primary" id="cartOpen"></button></div>
 <div class="sheet" id="wifiSheet" hidden role="dialog" aria-label="와이파이"><div class="in" style="justify-items:stretch;width:min(420px,100%)"><div class="wifi" data-wifi></div><button class="btn" type="button" id="wifiClose">닫기</button></div></div>
-<nav class="bnav" id="bnav" hidden aria-label="빠른 이동"><button type="button" data-nav="menu">🍸<span>메뉴</span></button><button type="button" data-nav="seat">🪑<span>내 자리</span></button><button type="button" data-nav="call">🙋<span>호출</span></button><button type="button" data-nav="card">📸<span>카드</span></button></nav>
+<nav class="bnav" id="bnav" hidden aria-label="빠른 이동"><button type="button" data-nav="room">🏠<span>매장</span></button><button type="button" data-nav="menu">🍸<span>메뉴</span></button><button type="button" data-nav="seat">🪑<span>내 자리</span></button><button type="button" data-nav="call">🙋<span>호출</span></button><button type="button" data-nav="card">📸<span>카드</span></button></nav>
+<style>
+/* 12월 19일 사장님: 앉은 뒤 첫 화면 = 내 캐릭터로 3D 매장 걸어 다니기(screen.html?me=) · 키오스크 누르면 메뉴판 */
+#room{position:fixed;left:0;right:0;top:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:7;background:#0d090a}
+#room iframe{position:relative;z-index:1;display:block;width:100%;height:100%;border:0}
+#room .rload{position:absolute;inset:0;display:grid;place-items:center;color:#b9a59c;font:17px "Do Hyeon",sans-serif;pointer-events:none}
+body.inroom{overflow:hidden}
+</style>
+<div id="room" hidden><div class="rload">매장으로 들어가는 중…</div><iframe id="roomF" title="낯선 매장" allow="autoplay"></iframe></div>
 <div class="sheet" id="wcSheet" hidden role="dialog" aria-label="화장실 위치 안내">
   <div class="in">
     <h3>🚻 화장실 가는 길</h3>
@@ -620,6 +628,7 @@ async function submit(){
     N.drawPreview($('me'), cur(), drink, ''); setTimeout(askGacha, 400);
     $('doneTitle').textContent = `${$('nick').value.trim()}님, 바에 앉았어요`;
     showMenu('done', `${$('nick').value.trim()}님, 바에 앉았어요! ${v === 1 ? '첫 방문 환영해요 🎉' : `오늘이 ${v}번째 방문이에요 🙌`} 스크린을 확인하고 한 잔 골라보세요.`);
+    openRoom();
   } catch (e) { showErr(navigator.onLine === false ? '인터넷 연결이 끊겼어요. 위 와이파이에 연결한 뒤 다시 눌러주세요.' : N.netErr(e) ? '인터넷이 불안정해서 앉지 못했어요. 와이파이(위 정보)에 연결하거나 잠시 뒤 다시 눌러주세요. 다시 눌러도 두 번 앉지 않아요.' : '등록하지 못했어요. 잠시 뒤 다시 눌러주세요.'); }
   busy = false; $('go').textContent = '이 모습으로 바에 앉기'; $('quickGo').textContent = '바에 앉기'; check();
 }
@@ -1140,10 +1149,20 @@ async function openCard(){
   $('shareCard').hidden = true; $('sheet').hidden = false;
 }
 $('cardBtn').onclick = openCard; $('cardBtn2').onclick = openCard; $('cardBtn3').onclick = openCard;
-// 아래쪽 고정 메뉴 (앉은 손님만): 메뉴 · 내 자리 · 호출 · 카드
-function navUi(){ const me = loadMe(), onMenu = !$('menu').hidden, onSeat = !$('edit').hidden, on = !!me && (onMenu || onSeat); $('bnav').hidden = !on; document.body.classList.toggle('hasnav', on);
-  if (on) document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', (b.dataset.nav === 'menu' && onMenu) || (b.dataset.nav === 'seat' && onSeat))); }
+// 매장 걸어 다니기(12월 19일): 손님 폰 안에서만 움직임(파이어베이스에 안 씀). 닫으면 3D를 꺼서 배터리 아낌
+function openRoom(){ const me = loadMe(); if (!me) return; const f = $('roomF'), want = 'screen.html?v=1219g&me=' + encodeURIComponent(me.id);
+  if (!f.src || !f.src.endsWith(want)) f.src = want;
+  $('room').hidden = false; $('cartbar').hidden = true; document.body.classList.add('inroom'); navUi(); }
+function closeRoom(){ if ($('room').hidden) return; $('room').hidden = true; document.body.classList.remove('inroom'); $('roomF').removeAttribute('src'); try { $('roomF').contentWindow.location.replace('about:blank'); } catch (e) {} navUi(); }
+const roomOpen = () => !!$('room') && !$('room').hidden;
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.ns) return;
+  if (e.data.t === 'menu' || e.data.t === 'kiosk') { closeRoom(); showMenu('room', ''); } });
+// 아래쪽 고정 메뉴 (앉은 손님만): 매장 · 메뉴 · 내 자리 · 호출 · 카드
+function navUi(){ const me = loadMe(), onRoom = roomOpen(), onMenu = !onRoom && !$('menu').hidden, onSeat = !onRoom && !$('edit').hidden, on = !!me && (onRoom || onMenu || onSeat); $('bnav').hidden = !on; document.body.classList.toggle('hasnav', on);
+  if (on) document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', (b.dataset.nav === 'room' && onRoom) || (b.dataset.nav === 'menu' && onMenu) || (b.dataset.nav === 'seat' && onSeat))); }
 document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { const k = b.dataset.nav;
+  if (k === 'room') { openRoom(); return; }
+  if (k !== 'card') closeRoom();
   if (k === 'menu') { if ($('menu').hidden) showMenu('edit', ''); else scrollTo({ top: 0, behavior: 'smooth' }); }
   if (k === 'seat') { if ($('edit').hidden) { $('menu').hidden = true; $('cartbar').hidden = true; showEdit(); } else scrollTo({ top: 0, behavior: 'smooth' }); }
   if (k === 'call') { if ($('edit').hidden) { $('menu').hidden = true; $('cartbar').hidden = true; showEdit(); } const c = $('qkCard'); setTimeout(() => { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }, 60); }
@@ -1176,10 +1195,10 @@ function showMenu(from, msg){
   menuFrom = from || 'form';
   ['form', 'done', 'edit'].forEach(id => $(id).hidden = true);
   $('menu').hidden = false; $('seatedMsg').textContent = msg || '';
-  $('menuBack').textContent = loadMe() ? '← 내 자리 (한 줄 · 설정)' : '← 캐릭터 만들기';
+  $('menuBack').textContent = menuFrom === 'room' && loadMe() ? '← 매장으로' : loadMe() ? '← 내 자리 (한 줄 · 설정)' : '← 캐릭터 만들기';
   renderMenu(); renderCart(); renderOrders(); scrollTo(0, 0);
 }
-$('menuBack').onclick = () => { $('menu').hidden = true; $('cartbar').hidden = true; if (loadMe()) showEdit(); else { $('form').hidden = false; scrollTo(0, 0); } };
+$('menuBack').onclick = () => { $('menu').hidden = true; $('cartbar').hidden = true; if (menuFrom === 'room' && loadMe()) { showEdit(); openRoom(); return; } if (loadMe()) showEdit(); else { $('form').hidden = false; scrollTo(0, 0); } };
 $('toMenu').onclick = () => showMenu('done', ''); $('toMenu2').onclick = () => showMenu('edit', ''); $('menuOnly').onclick = () => showMenu('form', '');
 function qtyOf(key){ const c = cart.find(x => x.key === key); return c ? c.qty : 0; }
 function subCart(key){ const c = cart.find(x => x.key === key); if (!c) return; c.qty--; if (c.qty <= 0) cart = cart.filter(x => x !== c); renderMenu(); renderCart(); if (!cart.length) $('cartSheet').hidden = true; }
@@ -1337,7 +1356,7 @@ N.watchMyCoupons(list => {
 $('winOk').onclick = () => { $('winPop').hidden = true; scrollTo(0, 0); };
 randomize();
 // QR로 다시 들어오면: 오늘 캐릭터가 있으면 '내 자리' 화면 (주문 · 한 줄 · 설정)
-if (loadMe()) showEdit(); else { offerLast(); const lv = loadLast(); if (lv) { applyLast(lv); check(); } }
+if (loadMe()) { showEdit(); openRoom(); } else { offerLast(); const lv = loadLast(); if (lv) { applyLast(lv); check(); } }
 </script>
 <script>
 // ---------- 혼자서도 놀거리: 오늘의 한 잔 · 고양이 찾기 · 한 줄 이어쓰기 (2026-11-08) ----------

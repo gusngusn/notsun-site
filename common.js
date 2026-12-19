@@ -995,11 +995,27 @@
   // 자리 배정: 온 순서대로 빈자리에 앉고, 계산하고 나간 손님 자리는 '나간 뒤에 온' 손님부터 씀 → 누가 나가도 다른 손님 자리가 바뀌지 않음
   // (모든 기기가 같은 기록으로 같은 결과를 얻음 · 사장님이 지정한 자리는 우선)
   const msOf = v => v && v.toMillis ? v.toMillis() : (+v || 0);
+  // ---------- 실시간 데이터베이스(12-19): 손님 폰 걷기·메시지(net3d.js) · 손님이 고른 자리(pick/날짜/손님번호 = {c 자리코드, u uid, t 시각}) ----------
+  const RTDB_URL = 'https://notsun-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app';
+  let rtdbP = null, PICKS = {}, pickOn = false; const pickL = [];
+  function rtdb() { if (!LIVE) return Promise.resolve(null); if (rtdbP) return rtdbP;
+    rtdbP = new Promise(ok => { const go = () => { try { ok(firebase.app().database(RTDB_URL)); } catch (e) { ok(null); } };
+      if (firebase.database) go(); else { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'; sc.onload = go; sc.onerror = () => ok(null); document.head.appendChild(sc); } });
+    return rtdbP; }
+  function startPicks() { if (pickOn) return; pickOn = true; const day = bizDate(), fire = () => pickL.forEach(f => { try { f(); } catch (e) {} });
+    if (LIVE) { rtdb().then(db => { if (db) db.ref('pick/' + day).on('value', s => { PICKS = s.val() || {}; fire(); }, () => {}); }); return; }
+    let key = ''; const read = () => { const v = lsGet('notsun-pick-' + day, {}), k = JSON.stringify(v); if (k === key) return; key = k; PICKS = v; fire(); }; read(); listeners.push(read); }
+  async function setPick(gid, code) { const day = bizDate(); gid = String(gid || ''); code = String(code || '').slice(0, 4); if (!gid || !SEAT_BY_CODE[code]) throw new Error('seat');
+    if (LIVE) { const db = await rtdb(), uid = await guestUid(); if (!db || !uid) throw new Error('auth'); await withTimeout(db.ref(`pick/${day}/${gid}`).set({ c: code, u: uid, t: firebase.database.ServerValue.TIMESTAMP }), 10000, 'pick'); return; }
+    const v = lsGet('notsun-pick-' + day, {}); v[gid] = { c: code, u: 'demo', t: Date.now() }; lsSet('notsun-pick-' + day, v); ping(); setTimeout(() => listeners.forEach(f => f()), 0); }
+  const pickOf = gid => (PICKS[gid] && PICKS[gid].c) || '';
   function placeGuests(guests, seats) {
     const arrOf = g => msOf(g.ts) || msOf(g.ms0) || (g.npc ? msOf(g.ms) : 0);
     guests = guests.map((g, i) => [g, i]).sort((a, b) => (arrOf(a[0]) || 9e15) - (arrOf(b[0]) || 9e15) || a[1] - b[1]).map(x => x[0]);   // 한 줄 바꿔도 순서 그대로
     const map = seats || {}, present = guests.filter(g => !g.left), fixed = new Map(), fixedCodes = new Set();
     present.forEach(g => { const c = g.id && map[g.id]; if (c && SEAT_BY_CODE[c] && !fixedCodes.has(c)) { fixedCodes.add(c); fixed.set(g, SEAT_BY_CODE[c]); } });
+    // 12-19: 손님이 폰에서 직접 고른 자리(실시간 DB pick) — 사장님이 리모컨에서 정한 자리가 먼저, 같은 자리는 먼저 고른 손님
+    present.filter(g => !fixed.has(g) && g.id && PICKS[g.id] && PICKS[g.id].c).sort((a, b) => (PICKS[a.id].t || 0) - (PICKS[b.id].t || 0)).forEach(g => { const c = PICKS[g.id].c; if (SEAT_BY_CODE[c] && !fixedCodes.has(c)) { fixedCodes.add(c); fixed.set(g, SEAT_BY_CODE[c]); } });
     const occ = new Map(), at = new Map();   // 자리코드 → 손님, 손님 → 자리
     guests.forEach(g => { if (fixed.has(g)) return; const arr = arrOf(g);
       for (const [code, o] of occ) if (o.left && arr && msOf(o.lts) && msOf(o.lts) <= arr) { occ.delete(code); at.delete(o); }
@@ -2449,6 +2465,7 @@
     if (LIVE) return relisten((err, ok) => { let first = true; return fs.collection('catpets').where('day', '==', day).onSnapshot(sn => { ok(); if (first) { first = false; return; } sn.docChanges().forEach(ch => { if (ch.type !== 'removed') { const v = ch.doc.data(); cb({ gid: v.gid, cat: v.cat | 0, ms: Date.now() }); } }); }, err); });
     let seenN = lsGet('notsun-catpets', []).length; const read = () => { const l = lsGet('notsun-catpets', []); if (l.length > seenN) l.slice(seenN - l.length).forEach(v => cb({ gid: v.gid, cat: v.cat | 0, ms: Date.now() })); seenN = l.length; }; listeners.push(read); return () => {}; }
   function watchOwner(cb) {
+    try { startPicks(); pickL.push(() => cb(state)); } catch (e) {}
     let state = { owners: normOwners(null), live: null, theme: 'auto', seats: {}, lucky: null, best: null, vip: [] };
     if (LIVE) {
       const u1 = relisten((err, ok) => fs.collection('owner').doc('settings').onSnapshot(d => { ok(); const v = d.exists ? d.data() : {}; state = { ...state, owners: withOff(normOwners(v.owners || null), cleanOff(v.off)), theme: v.theme || 'auto', seats: cleanSeats(v.seats), ...cleanEvents(v) }; cb(state); }, err));
@@ -2658,7 +2675,7 @@
     return Object.values(by).map(t => ({ ...t, n: t.gids.size })).sort((a, b) => b.n - a.n || a.at - b.at); }
   const requestGame = (gid, nick, type) => gameAct(0, 'req', { gid, nick, v: AUTO_ORDER.indexOf(type) });
   const markReqDone = (type, cur, upto) => saveEvent('rqdone', { day: bizDate(), m: { ...(cur || {}), [type]: Math.max(+upto || 0, (cur || {})[type] || 0) || Date.now() } });   // 그때까지 들어온 신청(가장 늦은 시각)까지 정리 → 기기 시계가 달라도 안전
-  async function notifyOwner(title, message) { if (!ntfyTopic) return; try { await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: ntfyTopic, title, message, priority: 4, tags: ['alarm_clock'] }) }); } catch (e) {} }
+  async function notifyOwner(title, message) { if (!ntfyTopic) return; try { await ntfyPost({ topic: ntfyTopic, title, message, priority: 4, tags: ['alarm_clock'] }); } catch (e) {} }
   // c = 기수 옷 색(휴대폰 버튼 색), coat/sh/mane = 말 털색, sock = 흰 양말
   const RACE_HORSES = [
     { n: '당근이', c: '#ff8a2a', coat: '#c8743a', sh: '#94501f', mane: '#6a2e12', sock: 0, ln: ['당근 주면 뛴다 🥕', '오늘 컨디션 최상!', '1등 하면 당근 두 개'], win: '당근 파티다 🥕' },
@@ -2957,13 +2974,15 @@
     return id;
   }
   // 사장님 휴대폰 푸시 (ntfy 앱 · 채널 이름은 사장 리모컨에서 설정)
+  // 12-19: ntfy.sh가 브라우저에서 바로 보낸 알림을 막음(403 blocked) → 우리 사이트 중계 함수(netlify/functions/ntfy.mjs)로 보냄. 시험 서버처럼 함수가 없으면 옛 방식
+  async function ntfyPost(body) { try { const r = await fetch('/.netlify/functions/ntfy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok) return; if (r.status !== 404 && r.status !== 405 && r.status !== 501) throw new Error('relay ' + r.status); } catch (e) { if (location.hostname.endsWith('netlify.app')) throw e; } await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) }); }
   let ntfyTopic = '';
   async function notifyPhones(o, topic) {
     const tp = topic || ntfyTopic; if (!tp) return;
     const lines = o.items.map(it => `${it.name} ×${it.qty}`).join(', ');
     const body = o.kind === 'call' ? { topic: tp, title: `🙋 호출 · ${o.nick || '손님'}`, message: o.items.map(it => it.name).join(', ') + (o.note ? `\n${o.note}` : ''), priority: 4, tags: ['raising_hand'] }  // 호출은 '우선순위 높음' 칸 → 휴대폰에서 알림음을 따로 지정
       : { topic: tp, title: `🍸 새 주문 · ${o.nick || '손님'}`, message: lines + (o.note ? `\n요청: ${o.note}` : '') + `\n${(o.total || 0).toLocaleString()}원`, priority: 5, tags: ['bell'] };
-    await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) });
+    await ntfyPost(body);
   }
   const normItems = l => (Array.isArray(l) ? l : []).slice(0, 20).map(it => ({ name: String((it && it.name) || '').slice(0, 30), qty: Math.max(1, Math.min(20, (it && it.qty) | 0)), price: Math.max(0, (it && it.price) | 0), icon: typeof (it && it.icon) === 'string' ? it.icon.slice(0, 12) : 'cocktail', svc: Math.max(0, Math.min(20, (it && it.svc) | 0)) })).map(it => { it.svc = Math.min(it.svc, it.qty); if (!it.svc) delete it.svc; return it; });
   const normOrder = (id, v) => ({ id, day: v.day, uid: v.uid, gid: String(v.gid || '').slice(0, 40), nick: String(v.nick || '').slice(0, 8), items: normItems(v.items), note: v.note || '', total: v.total | 0, status: v.status || 'new', show: v.show !== false, kind: v.kind === 'call' ? 'call' : '', re: !!v.re, by: v.by === 'owner' ? 'owner' : '', svcW: Math.max(0, v.svcW | 0), ms: v.ts && v.ts.toMillis ? v.ts.toMillis() : (v.ms || Date.now()) });
@@ -3274,5 +3293,5 @@
   }
 
   global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
-    CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
+    rtdb, setPick, pickOf, CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
 })(window);

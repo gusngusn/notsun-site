@@ -27,6 +27,7 @@ html,body{margin:0;height:100%;cursor:none;background:#0d090a;color:var(--ink);f
 #hostBadge{position:fixed;right:12px;bottom:10px;font:14px "Do Hyeon",sans-serif;color:#b8f08a;background:rgba(26,18,20,.85);border:1px solid #3a5a2b;padding:6px 10px;border-radius:6px}
 .grecaptcha-badge{visibility:hidden}
 .top,.qr{z-index:2}
+html.phone .qr,html.phone .top,html.phone #snd,html.phone #hostBadge,html.phone #hostLogin,html.phone #hint,html.phone #qinfo,html.phone #promoBox{display:none!important}html.phone,html.phone body{cursor:auto}
 
 </style></head><body>
 <div id="hint" hidden></div>
@@ -70,21 +71,24 @@ html,body{margin:0;height:100%;cursor:none;background:#0d090a;color:var(--ink);f
 <script>
 const N = window.Notsun;
 const cv = document.getElementById('c');
+/* 손님 폰 '내 캐릭터로 매장 걸어 다니기'(12월 19일 사장님): screen.html?me=손님번호 — 손님 앱 안에 띄움. 게임 진행·로그인·2D 전환 안 함, 화질 최고 */
+const PHONE = /[?&]me=/.test(location.search), ME_ID = PHONE ? decodeURIComponent((location.search.match(/[?&]me=([^&#]+)/) || [])[1] || '') : '';
+if (PHONE) document.documentElement.classList.add('phone');
 /* 가벼운 모드(11월 12일): 0 고화질 ~ 3 가장 가벼움. 버벅이면 저절로 한 단계씩 내려가고 기기에 기억. 주소 ?q=0~3 으로 고정 */
 var LQ = 0, QFIX = false;
 /* 움직임 계산도 그리는 장수에 맞춤: 가벼운 단계에선 1초 60번 대신 30·24·20번만 계산 */
 (function(){ const nat = window.requestAnimationFrame.bind(window); let q = [], last = 0, on = false;
   function tick(t){ on = false; const gap = [0, 31, 39, 47][window.LQ | 0] || 0; if (gap && t - last < gap) { on = true; nat(tick); return; } last = t; const run = q; q = []; run.forEach(f => { try { f(t); } catch (e) { console.error(e); } }); }
-  window.requestAnimationFrame = f => { q.push(f); if (!on) { on = true; nat(tick); } return q.length; }; })(); try { const m = location.search.match(/[?&]q=(\d)/); QFIX = !!m; LQ = m ? +m[1] : +(localStorage.getItem('notsun3dQ3') || 0); } catch (e) {} LQ = Math.max(0, Math.min(3, LQ | 0));
+  window.requestAnimationFrame = f => { q.push(f); if (!on) { on = true; nat(tick); } return q.length; }; })(); try { const m = location.search.match(/[?&]q=(\d)/); QFIX = !!m; LQ = m ? +m[1] : +(localStorage.getItem('notsun3dQ3') || 0); } catch (e) {} LQ = Math.max(0, Math.min(3, LQ | 0)); if (PHONE) { LQ = 0; QFIX = true; }
 /* 해상도는 깎지 않음(11월 12일 사장님: 흐릿함) — 단계가 내려가면 초당 장수·하늘·뒷벽 스크린 갱신만 줄임 */
-const PR = [Math.min(2, Math.max(1.25, devicePixelRatio || 1)),   /* 가장 좋은 단계는 1.25배 촘촘하게(버벅이면 자동으로 내려감) */ Math.max(1, Math.min(1.5, devicePixelRatio || 1)), 1, 1];
+const PR = [PHONE ? Math.min(3, Math.max(1.5, devicePixelRatio || 1)) : Math.min(2, Math.max(1.25, devicePixelRatio || 1)),   /* 가장 좋은 단계는 1.25배 촘촘하게(버벅이면 자동으로 내려감) */ Math.max(1, Math.min(1.5, devicePixelRatio || 1)), 1, 1];
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, /* 가장자리 다듬기 항상(11월 12일 매장 사진: 계단 현상) */ powerPreference: 'high-performance' });
 renderer.setPixelRatio(PR[LQ]);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d090a'); scene.fog = new THREE.Fog('#0d090a', 14, 26);
 const camera = new THREE.PerspectiveCamera(60, 1, .1, 80);
 function fit(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < .8 ? 78 : 58;
   // 11월 12일 사장님(매장 시험): 매장 아래쪽이 너무 내려와 있음 → 그림 전체를 화면 높이의 9%만큼 위로
-  camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * .09), innerWidth, innerHeight); camera.updateProjectionMatrix(); }
+  if (!PHONE) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * .09), innerWidth, innerHeight); camera.updateProjectionMatrix(); }
 addEventListener('resize', fit); fit();
 // ---------- 재료 ----------
 const M = c => new THREE.MeshLambertMaterial({ color: c });
@@ -415,6 +419,7 @@ function loop(t){ const dt = Math.min(.05, (t - last) / 1000); last = t; NAME_RE
   { const F = FOCUS * FOCUS * (3 - 2 * FOCUS), Lp = (a, b) => a + (b - a) * F; const G = typeof OXF === 'number' ? OXF * OXF * (3 - 2 * OXF) : 0, L2 = (a, b) => a + (b - a) * G; /* 3D 게임 때는 매장 앞쪽(O·X 구역)을 크게 */
     camera.position.set(L2(Lp(.3, .25), .3), L2(Lp(5.0, 2.25), 3.5), L2(Lp(6.2, -.8), 7.2)); camera.lookAt(L2(Lp(.12, .25), .3), L2(Lp(.9, 2.14), .55), L2(Lp(-1.0, -3.2), 1.3)); } /* 매장을 더 크게: 화면 폭을 거의 채우고 앞쪽 끝은 아래 끝선(11월 11일 사장님) */   // 화면 아래 끝선에 매장 앞쪽 끝이 딱 붙게(11월 11일)
   if (window.__cam) { camera.position.set(...window.__cam[0]); camera.lookAt(...window.__cam[1]); }   // 확인용 가까이 보기
+  if (PHONE && window.PHONE_TICK) { try { window.PHONE_TICK(dt, t); } catch (e) { console.error(e); } }
   if (t - rAt >= [0, 28, 38, 46][LQ]) { rAt = t; renderer.render(scene, camera); } requestAnimationFrame(loop); }
 var rAt = 0;
 let intro = 1;
@@ -586,7 +591,7 @@ function guestSpot(g){ const p = g.grp.position, si = ALLSEATS.findIndex(s => Ma
 // 고양이 쓰다듬기(11월 14일 사장님 "쓰다듬기가 안 뜬다"): 3D 고양이가 진짜 손님 옆에 가면 그 손님 폰에 '🖐 쓰다듬기' 버튼(2D와 같은 catvisits 문서)
 //  · 게임 진행 스크린(사장 로그인)만 보냄 · 한 번에 한 마리 · 45초 머묾, 33초 안 쓰다듬으면 삐져서 감 · 쓰다듬으면 하트
 const CAT_SEEN = new Map();
-function catCanSend(){ try { return !N.LIVE || (isOwnerUser() && isDesignated()); } catch (e) { return false; } }
+function catCanSend(){ if (PHONE) return false; try { return !N.LIVE || (isOwnerUser() && isDesignated()); } catch (e) { return false; } }
 function catPickGuest(gs, t){ const real = gs.filter(g => g.realG); if (!real.length || !catCanSend() || (ownerState && ownerState.game) || CATS.some(k => k.userData.sent)) return gs[Math.floor(Math.random() * gs.length)];
   const old = Math.min(...real.map(g => CAT_SEEN.get(g.gid) || 0)), pool = real.filter(g => (CAT_SEEN.get(g.gid) || 0) === old);   // 아직 못 만난 손님부터 골고루
   return pool[Math.floor(Math.random() * pool.length)]; }
@@ -641,9 +646,9 @@ function setTheme(k){ THEME = k; while (DECO.children.length) DECO.remove(DECO.c
   // (11월 12일 사장님: 왼쪽·오른쪽 벽 위 장식 줄은 없앰 — 가볍게)
   if (k === 'christmas') {
     // 크리스마스는 매장 스크린 오른쪽 빈 곳에 트리 하나만(11월 12일 사장님 "느낌은 내면서 가볍게")
-    const TX = 2.82, TZ = -2.82;   /* 오른쪽 뒤 구석에 붙임(11월 12일) */ for (let i = 0; i < 4; i++) bx(DECO, .78 - i * .17, .34, .78 - i * .17, TX, .3 + i * .3, TZ, i % 2 ? '#1f6a34' : '#24783c');
-    bx(DECO, .14, .3, .14, TX, 0, TZ, '#5a3a20'); bx(DECO, .2, .2, .07, TX, 1.52, TZ, '#ffd23a', '#ffd23a');
-    [[.3, .45, '#ff3a3a'], [-.25, .6, '#ffd23a'], [.18, .95, '#5ab0ff'], [-.15, 1.15, '#ffffff'], [.28, .75, '#ffd23a'], [-.3, .4, '#5ab0ff'], [.05, .55, '#ff3a3a']].forEach(([dx, y, c]) => bx(DECO, .07, .07, .07, TX + dx, y, TZ + .3, c, c));
+    const TX = 2.82, TZ = -2.82;   /* 오른쪽 뒤 구석에 붙임(11월 12일) */ if (!PHONE) for (let i = 0; i < 4; i++) bx(DECO, .78 - i * .17, .34, .78 - i * .17, TX, .3 + i * .3, TZ, i % 2 ? '#1f6a34' : '#24783c');
+    if (!PHONE) { bx(DECO, .14, .3, .14, TX, 0, TZ, '#5a3a20'); bx(DECO, .2, .2, .07, TX, 1.52, TZ, '#ffd23a', '#ffd23a');   // 손님 폰은 theme3d.js가 입구 오른쪽에 큰 트리(12-19)
+    [[.3, .45, '#ff3a3a'], [-.25, .6, '#ffd23a'], [.18, .95, '#5ab0ff'], [-.15, 1.15, '#ffffff'], [.28, .75, '#ffd23a'], [-.3, .4, '#5ab0ff'], [.05, .55, '#ff3a3a']].forEach(([dx, y, c]) => bx(DECO, .07, .07, .07, TX + dx, y, TZ + .3, c, c)); }
   } else if (k === 'halloween') {
     [[-2.6, 2.6, .5], [-2.1, 2.9, .35], [2.8, 2.5, .45], [2.4, 2.95, .3], [-2.0, -1.0, .2]].forEach(([x, z, s]) => { const y = x === -2.0 ? .78 : 0; bx(DECO, s, s * .8, s, x, y, z, '#ff7a1a', '#a04a0a'); bx(DECO, s * .12, s * .2, s * .12, x, y + s * .8, z, '#3a6a20'); bx(DECO, s * .2, s * .12, .02, x - s * .15, y + s * .45, z + s / 2 + .01, '#ffe03a', '#ffe03a'); bx(DECO, s * .2, s * .12, .02, x + s * .15, y + s * .45, z + s / 2 + .01, '#ffe03a', '#ffe03a'); });
     for (let i = 0; i < 8; i++) { const g = new THREE.Group(); bx(g, .3, .06, .02, 0, 0, 0, '#1a1020'); bx(g, .08, .1, .02, 0, -.02, 0, '#1a1020'); g.position.set(-2 + i * .6, 2.5 + (i % 3) * .2, -2.6 + (i % 4) * 1.2); g.userData.bat = i; DECO.add(g); }
@@ -980,7 +985,7 @@ function syncGuests(){
   want.forEach(({ g, code }, key) => { const lk = [g.style, g.hair, g.skin, g.shirt, g.pants, g.drink, g.nick, g.cos || '', THEME].join('|'); let c = guests.find(x => x.live && x.key === key && !x.leaving);
     if (c && (c.lk !== lk || c.code !== code)) { c.leaving = performance.now(); c = null; }
     if (!c) { const p = codePos(code), nc = makeChar(g.nick, g, g.drink || 'cocktail', p.sit); if (!nc) return;
-      Object.assign(nc, { live: 1, key, code, lk, lastMsg: g.msg, seat: p.sit ? p.idx : null, gid: g.id || '', realG: !g.demo && !g.npc && !!g.id }); nc.grp.position.set(p.x, p.sit ? p.y - .55 : 0, p.z + .02);
+      Object.assign(nc, { live: 1, key, code, lk, lastMsg: g.msg, seat: p.sit ? p.idx : null, gid: g.id || '', uid: g.uid || '', realG: !g.demo && !g.npc && !!g.id }); nc.grp.position.set(p.x, p.sit ? p.y - .55 : 0, p.z + .02);
       if (p.sit && !p.cushion) { if (p.idx != null) seatTaken.add(p.idx); nc.glass = putGlass(p.seat, nc.drink); }
       if (p.cushion) { const cu = new THREE.Mesh(new THREE.CylinderGeometry(.24, .26, .1, 18), new THREE.MeshLambertMaterial({ color: ['#e86a8a', '#f2b24a', '#6aa8e0', '#8ad08a'][(nc.nick || '').length % 4] })); cu.position.set(0, .05 + .11, .03); nc.grp.add(cu); }
       if (p.sit && p.idx >= 7 && p.idx % 2 && nc.lb) nc.lb.position.y += .17;   // 테이블 옆자리끼리 이름표 높이를 엇갈려 안 겹치게
@@ -1254,6 +1259,7 @@ const wantLogin = () => forceLogin || /(^|[#&?-])login\b/.test(location.hash + l
 function showPanel(which){ if (!which) forceLogin = false; ['hostForm', 'hostAsk', 'hostOn'].forEach(id => $h(id).hidden = id !== which); $h('hostLogin').hidden = !which; if (which) setTimeout(() => { const f = which === 'hostForm' ? $h('hostPw') : which === 'hostAsk' ? $h('hostYes') : $h('hostOk'); f && f.focus(); }, 50); }
 function cleanUrl(){ try { history.replaceState(null, '', location.pathname); } catch (e) {} }
 function hostRefresh(){
+  if (PHONE) return;   // 손님 폰(사장 폰 포함)은 절대 게임 진행 기기가 되지 않음
   if (!N.LIVE) { if (/(^|[#&?-])host\b/.test(location.hash + location.search)) startHost(); return; }   // 데모 시험용
   const owner = isOwnerUser();
   if (owner && isDesignated()) startHost(); else stopHost();
@@ -1276,7 +1282,7 @@ $h('hostOff').onclick = () => { setDesignated(false); cleanUrl(); showPanel('');
   addEventListener('keyup', e => { if (!isOk(e)) return; if (downAt && !fired && $h('hostLogin').hidden && Date.now() - downAt > 1800) open(); downAt = 0; });
   // 꾹 누르기가 안 되는 리모컨: 확인 버튼(또는 클릭) 3초 안에 5번 → 로그인 창
   let taps = [];
-  const tap = () => { if (!$h('hostLogin').hidden) return; const t = Date.now(); taps = taps.filter(x => t - x < 3000); taps.push(t); if (taps.length >= 5) { taps = []; open(); } };
+  const tap = () => { if (PHONE || !$h('hostLogin').hidden) return; const t = Date.now(); taps = taps.filter(x => t - x < 3000); taps.push(t); if (taps.length >= 5) { taps = []; open(); } };
   addEventListener('keydown', e => { if (isOk(e) && !e.repeat) tap(); });
   addEventListener('pointerdown', e => { if (!$h('hostLogin').contains(e.target)) tap(); });
   // 키 반복이 안 오는 리모컨 대비: 누르고 있는 동안 시간 확인
@@ -1929,11 +1935,11 @@ applyLights(); applyLite(); setInterval(() => { applyLights(); applyLite(); }, 5
     // 다시 빨라지면 화질도 되돌림(11월 12일: 한 번 낮아지면 계속 흐릿하던 문제) · 초당 40장 이상이 12초 이어지면 한 단계 위로
     else if (fps >= 40 && LQ > 0 && !QFIX && now - downAt > 300000) { if (++up >= 3) { up = 0; LQ--; renderer.setPixelRatio(PR[LQ]); fit(); applyLights(); applyLite(); try { localStorage.setItem('notsun3dQ3', LQ); } catch (e) {} } } else up = 0;
     low = (fps < 8 && LQ >= 3) ? low + 1 : 0;
-    if (low >= 5 && !/keep3d/.test(location.hash) && !(ownerState && ownerState.game)) { location.replace('screen2d.html' + location.hash); return; } }
+    if (low >= 5 && !PHONE && !/keep3d/.test(location.hash) && !(ownerState && ownerState.game)) { location.replace('screen2d.html' + location.hash); return; } }
   requestAnimationFrame(fq); })(); }
 try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
 // 화질 점검 표시(11월 12일 사장님 '여전히 흐림'): 켠 뒤 40초 동안 왼쪽 아래 작게 · 주소 끝 #info면 계속
-{ const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:.6vw;bottom:.6vw;z-index:9;font:13px sans-serif;color:#ffd36a;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none';
+{ const el = document.createElement('div'); el.id = 'qinfo'; el.style.cssText = 'position:fixed;left:.6vw;bottom:.6vw;z-index:9;font:13px sans-serif;color:#ffd36a;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none';
   document.body.appendChild(el); const t0 = performance.now();
   setInterval(() => { const keep = /info/.test(location.hash); if (!keep && performance.now() - t0 > 40000) { el.remove(); return; }
     const gl = renderer.getContext(), db = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1951,4 +1957,9 @@ addEventListener('click', unlock3d); addEventListener('keydown', e => { if (['En
 { const d = new Date(); document.getElementById('day').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 · 오늘도 혼술 한 잔`; }
 requestAnimationFrame(loop);
 </script>
+<script src="real3d.js?v=1219g"></script>
+<script src="char3d.js?v=1219g"></script>
+<script src="phone3d.js?v=1219g"></script>
+<script src="net3d.js?v=1219g"></script>
+<script src="theme3d.js?v=1219g"></script>
 </body></html>
