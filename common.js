@@ -2453,7 +2453,10 @@
     // 같은 기기(uid)가 오늘 여러 번 앉았으면 스크린에는 가장 최근 캐릭터 하나만 (기록은 그대로, 리모컨에선 전부 보임)
     // 11월 21일: 사장 계정(이메일 로그인)은 사장님 두 분 폰이 같은 계정 → 스크린이 사장 계정으로 로그인돼 있으면 그 계정 캐릭터는 묶지 않고 다 보여줌
     const oneEach = l => { const su = auth && auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : ''; const last = new Map(); l.forEach(g => { if (g.uid && !g.left) last.set(g.uid, g); }); return l.filter(g => !g.uid || g.left || g.uid === su || last.get(g.uid) === g); };
-    const keep = l => all ? l : oneEach(l.filter(g => valid(g) && clean(g.nick) && clean(g.msg)));
+    /* 12-20 사장님: 폰이 기억을 지워 '이어서 앉기'로 다시 만든 캐릭터(같은 닉네임+같은 모습, 다른 uid)는 가장 최근 것만 */
+    const reKey = g => String(g.nick || '').trim().toLowerCase() + '#' + [g.style, g.hair, g.skin, g.shirt, g.pants || '', g.ex || ''].join('|');
+    const oneRe = l => { const last = new Map(); l.forEach(g => { if (g.uid && !g.left && !g.npc) last.set(reKey(g), g); }); return l.filter(g => !g.uid || g.left || g.npc || last.get(reKey(g)) === g); };
+    const keep = l => all ? l : oneRe(oneEach(l.filter(g => valid(g) && clean(g.nick) && clean(g.msg))));
     if (LIVE) {
       return relisten((err, ok) => fs.collection('days').doc(day).collection('guests').orderBy('ts').limit(300).onSnapshot(snap => { ok();
         cb(keep(snap.docs.map(d => { const g = d.data(); return { ...g, id: d.id, ms: g.mts ? g.mts.toMillis() : g.ts ? g.ts.toMillis() : Date.now() }; })));
