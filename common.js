@@ -1014,8 +1014,8 @@
     guests = guests.map((g, i) => [g, i]).sort((a, b) => (arrOf(a[0]) || 9e15) - (arrOf(b[0]) || 9e15) || a[1] - b[1]).map(x => x[0]);   // 한 줄 바꿔도 순서 그대로
     const map = seats || {}, present = guests.filter(g => !g.left), fixed = new Map(), fixedCodes = new Set();
     present.forEach(g => { const c = g.id && map[g.id]; if (c && SEAT_BY_CODE[c] && !fixedCodes.has(c)) { fixedCodes.add(c); fixed.set(g, SEAT_BY_CODE[c]); } });
-    // 12-19: 손님이 폰에서 직접 고른 자리(실시간 DB pick) — 사장님이 리모컨에서 정한 자리가 먼저, 같은 자리는 먼저 고른 손님
-    present.filter(g => !fixed.has(g) && g.id && PICKS[g.id] && PICKS[g.id].c).sort((a, b) => (PICKS[a.id].t || 0) - (PICKS[b.id].t || 0)).forEach(g => { const c = PICKS[g.id].c; if (SEAT_BY_CODE[c] && !fixedCodes.has(c)) { fixedCodes.add(c); fixed.set(g, SEAT_BY_CODE[c]); } });
+    /* 12-20 사장님 "왔다갔다·불안정": 전에는 누가 자리를 고를 때마다 안 고른 손님들이 전부 한 칸씩 밀려 자리를 옮김
+       → 먼저 사장님 지정석만 빼고 도착 순서대로 앉힌 뒤, 고른 손님만 그 자리로 옮김(그 자리에 있던 손님 한 명만 빈자리로) */
     const occ = new Map(), at = new Map();   // 자리코드 → 손님, 손님 → 자리
     guests.forEach(g => { if (fixed.has(g)) return; const arr = arrOf(g);
       for (const [code, o] of occ) if (o.left && arr && msOf(o.lts) && msOf(o.lts) <= arr) { occ.delete(code); at.delete(o); }
@@ -1023,6 +1023,14 @@
       let slot = ORDER.find(x => !fixedCodes.has(x.code) && !occ.has(x.code));
       if (!slot) { const old = [...occ.entries()].find(([, o]) => !o.left) || [...occ.entries()][0]; if (!old) return; slot = SEAT_BY_CODE[old[0]]; at.delete(old[1]); occ.delete(old[0]); }
       occ.set(slot.code, g); at.set(g, slot); });
+    // 12-19: 손님이 폰에서 직접 고른 자리(실시간 DB pick) — 사장님이 리모컨에서 정한 자리가 먼저, 같은 자리는 먼저 고른 손님
+    const picked = new Set(), bumped = [];
+    present.filter(g => !fixed.has(g) && g.id && PICKS[g.id] && PICKS[g.id].c).sort((a, b) => (PICKS[a.id].t || 0) - (PICKS[b.id].t || 0)).forEach(g => { const c = PICKS[g.id].c;
+      if (!SEAT_BY_CODE[c] || fixedCodes.has(c) || picked.has(c)) return;
+      const mine = at.get(g); if (mine && occ.get(mine.code) === g) occ.delete(mine.code);   // 고른 손님이 있던 자리는 비워 둠(다른 손님은 안 움직임)
+      const h = occ.get(c); if (h && h !== g) { at.delete(h); if (!h.left) bumped.push(h); }
+      occ.set(c, g); at.set(g, SEAT_BY_CODE[c]); picked.add(c); });
+    bumped.forEach(h => { const slot = ORDER.find(x => !fixedCodes.has(x.code) && !occ.has(x.code)); if (slot) { occ.set(slot.code, h); at.set(h, slot); } });   // 고른 자리에 있던 손님만 빈자리로
     return present.filter(g => fixed.has(g) || at.has(g)).map(g => ({ g, slot: fixed.get(g) || at.get(g) }));
   }
   // 창밖 날씨: 대구 실제 날씨(Open-Meteo, 무료·키 없음)를 10분마다 · ?wx=rain|snow|storm|cloud|fog|clear 로 시험 가능
