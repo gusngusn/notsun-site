@@ -415,7 +415,7 @@
     async function start(type, extra, hostState, msg){
       if (G) return false;
       const n = gNow(); await N.saveGameHost({ n, h: hostState(n), by: ID });
-      seenAt[n] = n; lastText = msg; const g0 = { type, n, ...extra, host: '' }; await N.startGame(g0); feed({ ...g0 }); gState(msg); return true;
+      seenAt[n] = n; lastText = msg; const g0 = { type, n, ...extra, host: '' }; await N.startGame(g0); try { N.pushGame && N.pushGame(type, n); } catch (e) {} /* 12-20 손님 폰 알림 */ feed({ ...g0 }); gState(msg); return true;
     }
     async function stop(msg){ release(); G = null; try { await N.startGame(null); } catch (e) {} gState(msg || '게임을 멈췄어요.'); }
     if (opts.watchHb !== false && N.watchGameHb) N.watchGameHb(feedHb);

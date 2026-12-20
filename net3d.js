@@ -28,7 +28,7 @@
     if (LIVE) { db.ref(`walk/${day}`).on('value', s => cb(s.val() || {}), () => {}); return; }
     const read = () => cb(lsGet(LSW, {})); read(); addEventListener('storage', e => { if (e.key === LSW) read(); }); setInterval(read, 1500); }); }
   function sendMsg(to, m) { return new Promise((ok, no) => whenReady(() => {
-    if (LIVE) { db.ref(`msgs/${day}/${to}`).push(m).then(ok, no); return; }
+    if (LIVE) { const r = db.ref(`msgs/${day}/${to}`).push(m); r.then(() => { ok(); try { N.pushMsg && N.pushMsg(to, r.key); } catch (e) {} }, no); return; }   /* 12-20 받는 손님 폰 알림 */
     const l = lsGet(LSM, []); l.push({ ...m, to }); lsSet(LSM, l.slice(-60)); ok(); })); }
   function onMsg(cb) { whenReady(() => { const since = Date.now() - 5000;
     if (LIVE) { db.ref(`msgs/${day}/${myKey}`).limitToLast(20).on('child_added', s => { const v = s.val(); if (v && (v.t || 0) > since) cb(v); }, () => {}); return; }

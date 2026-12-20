@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>낯선 방명록</title>
+<link rel="manifest" href="guest.webmanifest"><link rel="apple-touch-icon" href="notsun-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="낯선">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Do+Hyeon&display=swap">
 <style>
 :root{--night:#0d090a;--sheet:#1a1214;--line:#3a2a2b;--ink:#f6eee6;--muted:#b9a59c;--glow:#ffb27a;--wall:#6e1a1c;color-scheme:dark}
@@ -355,6 +356,7 @@ body:has(.catcard) .toast{top:104px}
 <div class="gflash" id="gFlash" aria-hidden="true"></div>
 <div class="mpop" id="mutualPop" hidden role="dialog" aria-label="서로 하트"><div class="mbox"><div class="mh">💞</div><b>서로 하트!</b><p id="mutualTxt"></p><small>이 알림은 두 분 휴대폰에만 떠요. 스크린과 사장님 화면에는 나오지 않아요.</small><button class="btn primary" id="mutualChat" type="button">💬 짧게 대화하기</button><button class="btn ghost" id="mutualOk" type="button" style="margin-top:8px">나중에</button></div></div>
 <div class="chat" id="chat" hidden role="dialog" aria-label="서로 하트 대화"><div class="cbox"><div class="chead"><b id="chatTitle">💬 대화</b><button type="button" id="chatClose">닫기</button></div><p class="cnote">서로 하트를 보낸 두 분만 볼 수 있어요. 인스타 아이디 정도 가볍게 주고받아요. 오늘 영업이 끝나면 대화도 사라져요.</p><div class="clist" id="chatList"></div><div class="clock" id="chatAsk" hidden><div class="ic">🤔</div><b>정말 대화를 끝낼까요?</b><small>끝내면 오늘은 두 분 모두<br>더 이상 메시지를 보낼 수 없어요.</small><div class="row"><button type="button" class="keep" id="chatAskNo">계속 대화하기</button><button type="button" class="bye" id="chatAskYes">끝내기</button></div></div><div class="clock" id="chatLock" hidden><div class="ic">🔒</div><b id="chatLockT"></b><small id="chatLockS"></small><div class="row"><button type="button" class="keep" id="chatLockOk">확인</button></div></div><div id="chatEnd" class="cend" hidden></div><div class="cin" id="chatIn"><input id="chatText" type="text" maxlength="60" placeholder="예: 인스타 @notsun 이에요" enterkeyhint="send" autocomplete="off"><button type="button" id="chatSend">보내기</button></div><div class="cfoot"><span id="chatLeft"></span><button type="button" id="chatStop">대화 그만하기</button></div></div></div>
+<div class="pushpill" id="pushPill" hidden><button type="button" id="pushBtn">🔔 메시지·게임 알림 받기</button><button type="button" class="px" id="pushX" aria-label="닫기">✕</button></div>
 <div class="gpanel" id="gPanel" hidden role="dialog" aria-label="게임">
   <button class="gx" id="gClose" type="button" aria-label="게임 창 닫기">✕</button>
   <div id="gBody"></div>
@@ -370,6 +372,7 @@ body:has(.catcard) .toast{top:104px}
 <nav class="bnav" id="bnav" hidden aria-label="빠른 이동"><button type="button" data-nav="room">🏠<span>매장</span></button><button type="button" data-nav="menu">🍸<span>메뉴</span></button><button type="button" data-nav="seat">🪑<span>내 자리</span></button><button type="button" data-nav="call">🙋<span>호출</span></button><button type="button" data-nav="card">📸<span>카드</span></button></nav>
 <style>
 /* 12월 19일 사장님: 앉은 뒤 첫 화면 = 내 캐릭터로 3D 매장 걸어 다니기(screen.html?me=) · 키오스크 누르면 메뉴판 */
+.pushpill{position:fixed;left:50%;top:calc(50px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:6px;background:#2a1d1fee;border:1px solid #ffb27a;border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 20px #0008;max-width:94vw}.pushpill button{border:0;background:none;color:#ffd9b8;font:16px "Do Hyeon",sans-serif;padding:6px 4px;white-space:nowrap}.pushpill .px{color:#b9a59c;font-size:18px;padding:4px 8px}
 #room{position:fixed;left:0;right:0;top:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:7;background:#0d090a}
 #room iframe{position:relative;z-index:1;display:block;width:100%;height:100%;border:0}
 #room .rload{position:absolute;inset:0;display:grid;place-items:center;color:#b9a59c;font:17px "Do Hyeon",sans-serif;pointer-events:none}
@@ -1152,7 +1155,7 @@ $('cardBtn').onclick = openCard; $('cardBtn2').onclick = openCard; $('cardBtn3')
 // 매장 걸어 다니기(12월 19일): 손님 폰 안에서만 움직임(파이어베이스에 안 씀). 닫으면 3D를 꺼서 배터리 아낌
 function openRoom(){ const me = loadMe(); if (!me) return; const f = $('roomF'), want = 'screen.html?v=1219g&me=' + encodeURIComponent(me.id);
   if (!f.src || !f.src.endsWith(want)) f.src = want;
-  $('room').hidden = false; $('cartbar').hidden = true; document.body.classList.add('inroom'); navUi(); }
+  $('room').hidden = false; $('cartbar').hidden = true; document.body.classList.add('inroom'); navUi(); try { pushUi(); } catch (e) {} }
 function closeRoom(){ if ($('room').hidden) return; $('room').hidden = true; document.body.classList.remove('inroom'); $('roomF').removeAttribute('src'); try { $('roomF').contentWindow.location.replace('about:blank'); } catch (e) {} navUi(); }
 const roomOpen = () => !!$('room') && !$('room').hidden;
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.ns) return;
@@ -1356,6 +1359,18 @@ N.watchMyCoupons(list => {
 $('winOk').onclick = () => { $('winPop').hidden = true; scrollTo(0, 0); };
 randomize();
 // QR로 다시 들어오면: 오늘 캐릭터가 있으면 '내 자리' 화면 (주문 · 한 줄 · 설정)
+/* 12-20 손님 폰 알림: 사이트를 닫아도 메시지·게임 시작 알림 (common.js pushSub · sw.js) */
+function pushUi(){ const N = window.Notsun, el = $('pushPill'); if (!el || !N || !N.pushState) return; const st = N.pushState(), k = 'notsun-pushx-' + N.bizDate();
+  if (st === 'granted') { el.hidden = true; N.pushSub(false).catch(() => {}); return; }
+  el.hidden = !(loadMe() && (st === 'default' || st === 'ios') && !localStorage.getItem(k)); }
+$('pushX').onclick = () => { try { localStorage.setItem('notsun-pushx-' + window.Notsun.bizDate(), '1'); } catch (e) {} $('pushPill').hidden = true; };
+$('pushBtn').onclick = async () => { const N = window.Notsun, st = N.pushState();
+  if (st === 'ios') { toast('아이폰은 공유 버튼 → 홈 화면에 추가 → 그 아이콘으로 열면 알림을 받을 수 있어요'); return; }
+  $('pushBtn').disabled = true; let r = ''; try { r = await N.pushSub(true); } catch (e) { r = 'err'; } $('pushBtn').disabled = false;
+  if (r === 'granted') { $('pushPill').hidden = true; toast('🔔 알림 켜졌어요! 사이트를 닫아도 메시지·게임 시작을 알려 드려요'); }
+  else if (r === 'denied') { $('pushPill').hidden = true; toast('알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요'); }
+  else if (r !== 'default') toast('알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요'); };
+setTimeout(pushUi, 1500);
 if (loadMe()) { showEdit(); openRoom(); } else { offerLast(); const lv = loadLast(); if (lv) { applyLast(lv); check(); } }
 </script>
 <script>

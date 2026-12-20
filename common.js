@@ -2342,6 +2342,29 @@
       return null; })().then(uid => { if (!uid) authReady = null; return uid; });
     return authReady;
   }
+  // ---------- 손님 폰 알림(12-20 사장님): 사이트를 닫아도 메시지·게임 시작 알림(sw.js + netlify/functions/push.mjs) ----------
+  //   손님이 '알림 받기'를 누르면 이 폰의 알림 주소를 RTDB push/영업일/uid 에 저장 → 메시지 보낸 사람·게임 진행 기기가 중계 함수를 부름
+  const PUSH_PUB = 'BKzVRcRfKafk9lvblukMiGQe23d6LTqe84KajlS3hhuLmZ52ZwUj-7-IhHKOBt-_AUWMB56OKKG98cYxCw1l8MI';
+  const PUSH_LABEL = { face: '🧑 인물퀴즈', cho: '🔤 초성퀴즈', liar: '🕵️ 라이어 게임', img: '🖼 이미지 퀴즈', line: '🎬 명대사 퀴즈', auc: '💘 솔로파티 경매' };
+  const pushOk = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
+  const isIosDev = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function pushState() { if (!pushOk()) return isIosDev() ? 'ios' : 'no'; return Notification.permission; }   // granted · denied · default · ios(홈 화면에 추가해야 됨) · no
+  async function pushSub(ask) {
+    if (!pushOk()) return pushState();
+    if (ask) { const r = await Notification.requestPermission(); if (r !== 'granted') return r; } else if (Notification.permission !== 'granted') return Notification.permission;
+    if (!LIVE) return 'granted';
+    const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const b = atob(PUSH_PUB.replace(/-/g, '+').replace(/_/g, '/')), key = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) key[i] = b.charCodeAt(i);
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); }
+    const j = sub.toJSON(), uid = await guestUid(), db = await rtdb(); if (!uid || !db) return 'auth';
+    await withTimeout(db.ref(`push/${bizDate()}/${uid}`).set({ e: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, t: Date.now() }), 10000, 'push');
+    return 'granted';
+  }
+  async function pushCall(body) { try { const u = auth && auth.currentUser; if (!LIVE || !u) return null; const tok = await u.getIdToken();
+    const r = await fetch('/.netlify/functions/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, tok }) }); return await r.json(); } catch (e) { return null; } }
+  const pushMsg = (to, id) => pushCall({ kind: 'msg', to, id });
+  const pushGame = (type, n) => pushCall({ kind: 'game', n, label: PUSH_LABEL[type] || (typeof AUTO_LABEL !== 'undefined' && AUTO_LABEL[type]) || '🎮 게임' });
   const netErr = e => !!(e && (e.code === 'timeout' || e.code === 'unavailable' || e.code === 'deadline-exceeded' || e.message === 'auth' || (typeof navigator !== 'undefined' && navigator.onLine === false)));
   const DEMO_KEY = d => 'notsun-demo3-' + d;
   const chan = ('BroadcastChannel' in global) ? new BroadcastChannel('notsun-guestbook') : null;
@@ -3292,6 +3315,6 @@
     lsSet('notsun-owner-live', { who, msg, ms: Date.now() }); ping();
   }
 
-  global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
+  global.Notsun = { pushState, pushSub, pushMsg, pushGame, setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
     rtdb, setPick, pickOf, CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
 })(window);
