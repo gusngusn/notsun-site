@@ -373,7 +373,7 @@ body:has(.catcard) .toast{top:104px}
 <style>
 /* 12월 19일 사장님: 앉은 뒤 첫 화면 = 내 캐릭터로 3D 매장 걸어 다니기(screen.html?me=) · 키오스크 누르면 메뉴판 */
 .pushpill{position:fixed;left:50%;top:calc(50px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:6px;background:#2a1d1fee;border:1px solid #ffb27a;border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 20px #0008;max-width:94vw}.pushpill button{border:0;background:none;color:#ffd9b8;font:16px "Do Hyeon",sans-serif;padding:6px 4px;white-space:nowrap}.pushpill .px{color:#b9a59c;font-size:18px;padding:4px 8px}
-#room{position:fixed;left:0;right:0;top:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:7;background:#0d090a}
+#room{position:fixed;left:0;right:0;top:0;bottom:0;z-index:7;background:#0d090a}   /* 12-21 2D 매장: 버튼이 화면 안에 있어서 아래 메뉴줄 없이 꽉 차게 */
 #room iframe{position:relative;z-index:1;display:block;width:100%;height:100%;border:0}
 #room .rload{position:absolute;inset:0;display:grid;place-items:center;color:#b9a59c;font:17px "Do Hyeon",sans-serif;pointer-events:none}
 body.inroom{overflow:hidden}
@@ -1175,15 +1175,16 @@ async function openCard(){
 }
 $('cardBtn').onclick = openCard; $('cardBtn2').onclick = openCard; $('cardBtn3').onclick = openCard;
 // 매장 걸어 다니기(12월 19일): 손님 폰 안에서만 움직임(파이어베이스에 안 씀). 닫으면 3D를 꺼서 배터리 아낌
-function openRoom(){ const me = loadMe(); if (!me) return; const f = $('roomF'), want = 'screen.html?v=1219g&me=' + encodeURIComponent(me.id);
+function openRoom(){ const me = loadMe(); if (!me) return; const f = $('roomF'), want = 'room2d.html?v=1221a&me=' + encodeURIComponent(me.id);   /* 12-21 사장님: 3D 대신 2D, 매장 전체 고정 */
   if (!f.src || !f.src.endsWith(want)) f.src = want;
   $('room').hidden = false; $('cartbar').hidden = true; document.body.classList.add('inroom'); navUi(); try { pushUi(); } catch (e) {} }
 function closeRoom(){ if ($('room').hidden) return; $('room').hidden = true; document.body.classList.remove('inroom'); $('roomF').removeAttribute('src'); try { $('roomF').contentWindow.location.replace('about:blank'); } catch (e) {} navUi(); }
 const roomOpen = () => !!$('room') && !$('room').hidden;
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.ns) return;
-  if (e.data.t === 'menu' || e.data.t === 'kiosk') { closeRoom(); showMenu('room', ''); } });
+  if (e.data.t === 'menu' || e.data.t === 'kiosk') { closeRoom(); showMenu('room', ''); }
+  if (e.data.t === 'nav') { const b = document.querySelector(`[data-nav="${String(e.data.k).replace(/[^a-z]/g, '')}"]`); if (b && b.onclick) b.onclick(); } });   /* 12-21 2D 매장 화면 버튼 */
 // 아래쪽 고정 메뉴 (앉은 손님만): 매장 · 메뉴 · 내 자리 · 호출 · 카드
-function navUi(){ const me = loadMe(), onRoom = roomOpen(), onMenu = !onRoom && !$('menu').hidden, onSeat = !onRoom && !$('edit').hidden, on = !!me && (onRoom || onMenu || onSeat); $('bnav').hidden = !on; document.body.classList.toggle('hasnav', on);
+function navUi(){ const me = loadMe(), onRoom = roomOpen(), onMenu = !onRoom && !$('menu').hidden, onSeat = !onRoom && !$('edit').hidden, on = !!me && !onRoom && (onMenu || onSeat);   /* 12-21 매장 화면에선 아래 메뉴줄 숨김(화면 안 버튼) */ $('bnav').hidden = !on; document.body.classList.toggle('hasnav', on);
   if (on) document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', (b.dataset.nav === 'room' && onRoom) || (b.dataset.nav === 'menu' && onMenu) || (b.dataset.nav === 'seat' && onSeat))); }
 document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { const k = b.dataset.nav;
   if (k === 'room') { openRoom(); return; }
