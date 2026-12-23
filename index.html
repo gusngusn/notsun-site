@@ -149,7 +149,7 @@ details.fold{border:1.5px solid var(--glow);background:linear-gradient(180deg,#2
 .wcbtn.new{animation:wcPulse 1.8s ease-in-out infinite;border-color:#7ee08a}
 .closedbox{border:1.5px solid #c9a2ff;background:#1a1424;border-radius:14px;padding:14px;margin:8px 0;display:grid;gap:4px;text-align:center}.closedbox[hidden]{display:none}.closedbox b{font:19px "Do Hyeon",sans-serif;color:#e6d4ff}.closedbox small{color:#c8bcd6;font-size:14px;line-height:1.5}
 .storybox{width:100%;box-sizing:border-box;border:1px solid #7a2a26;background:linear-gradient(180deg,#2a0f10,#1a0b0c);border-radius:14px;padding:14px;display:grid;gap:8px;justify-items:center;text-align:center}.storybox p{margin:0;color:#f3d6c8;font-size:15px;line-height:1.5}.storybox .tg b{font-weight:400;color:#ff9f86;font-family:"Do Hyeon",sans-serif;font-size:18px}.storybox small{color:#b89a90;font-size:12.5px;line-height:1.5}
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);background:#140d0e;border-top:1px solid #3a2a26;padding:4px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-shadow:0 -6px 20px #0008}.bnav[hidden]{display:none}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);background:#140d0e;border-top:1px solid #3a2a26;padding:4px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-shadow:0 -6px 20px #0008}.bnav[hidden]{display:none}
 .bnav button{background:none;border:0;color:#bfaea6;display:grid;justify-items:center;gap:1px;font-size:21px;padding:6px 0 4px;min-height:54px;font-family:inherit}.bnav button span{font-size:12.5px}.bnav button.on{color:#ffd36a}.bnav button.on span{font-weight:700}
 .solo3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sbtn{display:grid;justify-items:center;gap:2px;padding:12px 4px;border-radius:12px;border:1px solid var(--line);background:#1e1416;color:var(--ink);font:24px "Do Hyeon",sans-serif;cursor:pointer}.sbtn b{font-weight:400;font-size:16px}.sbtn small{font-size:11.5px;color:var(--muted)}.sbtn.live{border-color:#ffd36a;animation:wcPulse 1.8s ease-in-out infinite}.sbtn.live small{color:#ffd36a}.solo4{grid-template-columns:repeat(4,1fr);margin-top:6px}.solo4 .sbtn{padding:10px 2px}.solo4 .sbtn b{font-size:14.5px}.solo4 .sbtn small{font-size:10.5px}
 .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.tcard{aspect-ratio:2/3;border-radius:12px;border:2px solid #ffd36a88;background:repeating-linear-gradient(45deg,#2a1838 0 8px,#22122e 8px 16px);color:#ffd36a;font-size:34px;cursor:pointer;display:grid;place-items:center}.tcard:active{transform:scale(.96)}
@@ -168,7 +168,7 @@ body.hasnav{padding-bottom:74px}body.hasnav .cartbar{bottom:62px}body.hasnav .rc
 #wcSheet h3{margin:0;font:22px "Do Hyeon",sans-serif;color:#ffe2c4;text-align:center}
 #wcMap{width:100%;height:auto;display:block;border-radius:12px;background:#0f0b0c}
 .wcpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wcpick .btn.on{border-color:#7ab8ff;background:#1a2636;color:#fff}
-.wcpw{text-align:center;border:1.5px dashed #ffd36a;border-radius:12px;padding:10px;color:#ffd36a;font-size:15px}.wcpw b{font:28px "Do Hyeon",sans-serif;letter-spacing:4px;display:block;color:#fff4d8}
+.wcpw{text-align:center;border:1.5px dashed #ffd36a;border-radius:12px;padding:10px;color:#ffd36a;font-size:15px}.wcpw b{font:28px "Do Hyeon",sans-serif;letter-spacing:1px;display:block;color:#fff4d8}.wcpw small{display:block;color:#cdb9a8;font-size:13px;margin-top:2px}
 .wcstep{margin:0;padding-left:20px;color:#e6d9cf;font-size:15px;line-height:1.7}
 .sheet{position:fixed;inset:0;background:rgba(8,5,6,.92);display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
 .sheet .in{width:min(380px,100%);display:grid;gap:12px;justify-items:center}
@@ -205,6 +205,8 @@ body.hasnav{padding-bottom:74px}body.hasnav .cartbar{bottom:62px}body.hasnav .rc
 @keyframes gshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(4deg)}}
 body:has(#gPanel:not([hidden])) .catcard{display:none}
 body:has(.catcard) .toast{top:104px}
+/* 12-22 사장님 "고양이 쓰다듬기 때문에 위 버튼이 안 보여": 매장 화면에선 고양이·알림 안내를 위쪽 버튼 아래(지도 위)에 띄움 */
+body.inroom .catcard,body.inroom .pushpill{top:calc(var(--mapTop, 160px) + 8px)}
 .catcard.mad{border-color:#ff5a5a;animation:catmad .35s ease-in-out infinite alternate}.catcard.mad b{color:#ff8a8a}@keyframes catmad{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
 .catcard{position:fixed;left:12px;right:12px;top:12px;z-index:55;background:#2a1d1f;border:2px solid #ffb0cc;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #000a;animation:catin .4s ease-out}
 .catcard .ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.catcard .ct small{color:#b9a59c}.catcard .btn{white-space:nowrap;width:auto;flex:0 0 auto;margin:0}.catcard .pn{position:absolute;right:16px;bottom:-12px;font-size:14px}
@@ -369,7 +371,7 @@ body:has(.catcard) .toast{top:104px}
 </div>
 <div class="cartbar" id="cartbar" hidden><button class="btn primary" id="cartOpen"></button></div>
 <div class="sheet" id="wifiSheet" hidden role="dialog" aria-label="와이파이"><div class="in" style="justify-items:stretch;width:min(420px,100%)"><div class="wifi" data-wifi></div><button class="btn" type="button" id="wifiClose">닫기</button></div></div>
-<nav class="bnav" id="bnav" hidden aria-label="빠른 이동"><button type="button" data-nav="room">🏠<span>매장</span></button><button type="button" data-nav="menu">🍸<span>메뉴</span></button><button type="button" data-nav="seat">🪑<span>내 자리</span></button><button type="button" data-nav="call">🙋<span>호출</span></button><button type="button" data-nav="card">📸<span>카드</span></button></nav>
+<nav class="bnav" id="bnav" hidden aria-label="빠른 이동"><button type="button" data-nav="menu">🍸<span>메뉴</span></button><button type="button" data-nav="seat">🪑<span>내 자리</span></button><button type="button" data-nav="call">🙋<span>호출</span></button><button type="button" data-nav="card">📸<span>카드</span></button></nav>
 <style>
 /* 12월 19일 사장님: 앉은 뒤 첫 화면 = 내 캐릭터로 3D 매장 걸어 다니기(screen.html?me=) · 키오스크 누르면 메뉴판 */
 .pushpill{position:fixed;left:50%;top:calc(50px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:6px;background:#2a1d1fee;border:1px solid #ffb27a;border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 20px #0008;max-width:94vw}.pushpill button{border:0;background:none;color:#ffd9b8;font:16px "Do Hyeon",sans-serif;padding:6px 4px;white-space:nowrap}.pushpill .px{color:#b9a59c;font-size:18px;padding:4px 8px}
@@ -382,7 +384,7 @@ body.inroom{overflow:hidden}
 <div class="sheet" id="wcSheet" hidden role="dialog" aria-label="화장실 위치 안내">
   <div class="in">
     <h3>🚻 화장실 가는 길</h3>
-        <svg id="wcMap" viewBox="0 0 312 312" role="img" aria-label="낯선에서 나와 건물 바깥 길을 왼쪽으로 돌아 다마·장효를 지나 두 번째 문인 낯선 화장실로 가는 길">
+        <svg id="wcMap" viewBox="0 0 312 312" role="img" aria-label="낯선에서 나와 건물 바깥 길을 왼쪽으로 가서 장효 옆 화장실로 가는 길">
       <path d="M4 10 H264 V50 H304 V298 H4 Z" fill="#1d1f24"></path>
       <path d="M264 10 H4 V304 H196" fill="none" stroke="#ffb27a" stroke-width="2.5" stroke-linejoin="round"></path>
       <path d="M36 50 H300 V286 H238 V243 H36 Z" fill="#0f0b0c" stroke="#5a4440" stroke-width="2"></path>
@@ -394,15 +396,14 @@ body.inroom{overflow:hidden}
         <rect x="168" y="176" width="66" height="62" fill="#1a1516" stroke="#3a2a2b"></rect><text x="201" y="212" fill="#8a7a72" font-size="15">향연</text>
         <rect x="240" y="170" width="58" height="114" fill="#1a1516" stroke="#3a2a2b"></rect><text x="269" y="232" fill="#8a7a72" font-size="15">기주</text>
         <rect x="226" y="52" width="72" height="48" rx="3" fill="#3a2418" stroke="#ffd36a" stroke-width="2"></rect><text x="262" y="81" fill="#ffd36a" font-size="15">낯선</text>
-        <rect id="wcR1" x="68" y="245" width="38" height="32" rx="3" fill="#1a1516" stroke="#5a4440" stroke-width="1.5"></rect><text x="87" y="259" fill="#8a7a72" font-size="8">① 다른</text><text x="87" y="270" fill="#8a7a72" font-size="8">화장실</text>
-        <rect id="wcR2" x="156" y="245" width="48" height="40" rx="3" fill="#132a1c" stroke="#7ee08a" stroke-width="2.5"></rect><text x="180" y="262" fill="#e8ffe8" font-size="10">② 낯선</text><text x="180" y="275" fill="#e8ffe8" font-size="10">화장실</text>
+        <rect id="wcR2" x="58" y="245" width="56" height="40" rx="3" fill="#132a1c" stroke="#7ee08a" stroke-width="2.5"></rect><text x="86" y="262" fill="#e8ffe8" font-size="11">🚻</text><text x="86" y="277" fill="#e8ffe8" font-size="11">화장실</text>
       </g>
       <path id="wcBg" fill="none" stroke="#7ee08a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7" opacity=".45"></path><path id="wcTrail" fill="none" stroke="#7ee08a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
       <circle id="wcGoal" r="10" fill="none" stroke="#7ee08a" stroke-width="2" opacity="0"></circle>
       <g id="wcMe"><circle r="7" fill="#ffd36a" stroke="#1a0f10" stroke-width="2"></circle><text y="20" fill="#fff4d8" font-size="9" text-anchor="middle">나</text></g>
     </svg>
     <ol class="wcstep" id="wcSteps"></ol>
-    <div class="wcpw">화장실 비밀번호<b>0946</b></div>
+    <div class="wcpw">화장실 가기 전에<b>🔑 키 받아 가세요</b><small>카운터에서 키를 드려요</small></div>
     <button class="btn" type="button" id="wcClose">닫기</button>
   </div>
 </div>
@@ -1175,13 +1176,15 @@ async function openCard(){
 }
 $('cardBtn').onclick = openCard; $('cardBtn2').onclick = openCard; $('cardBtn3').onclick = openCard;
 // 매장 걸어 다니기(12월 19일): 손님 폰 안에서만 움직임(파이어베이스에 안 씀). 닫으면 3D를 꺼서 배터리 아낌
-function openRoom(){ const me = loadMe(); if (!me) return; const f = $('roomF'), want = 'room2d.html?v=1221a&me=' + encodeURIComponent(me.id);   /* 12-21 사장님: 3D 대신 2D, 매장 전체 고정 */
+const ROOM_ON = false;   /* 12-23 사장님: 움직이는 매장 화면 빼고 예전 '내 자리' 화면으로(되살리려면 true) */
+function openRoom(){ if (!ROOM_ON) return; const me = loadMe(); if (!me) return; const f = $('roomF'), want = 'room2d.html?v=1222a&me=' + encodeURIComponent(me.id);   /* 12-21 사장님: 3D 대신 2D, 매장 전체 고정 */
   if (!f.src || !f.src.endsWith(want)) f.src = want;
   $('room').hidden = false; $('cartbar').hidden = true; document.body.classList.add('inroom'); navUi(); try { pushUi(); } catch (e) {} }
 function closeRoom(){ if ($('room').hidden) return; $('room').hidden = true; document.body.classList.remove('inroom'); $('roomF').removeAttribute('src'); try { $('roomF').contentWindow.location.replace('about:blank'); } catch (e) {} navUi(); }
 const roomOpen = () => !!$('room') && !$('room').hidden;
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.ns) return;
   if (e.data.t === 'menu' || e.data.t === 'kiosk') { closeRoom(); showMenu('room', ''); }
+  if (e.data.t === 'mapTop' && isFinite(e.data.y)) document.documentElement.style.setProperty('--mapTop', Math.max(0, Math.min(innerHeight - 120, +e.data.y)) + 'px');   /* 12-22 */
   if (e.data.t === 'nav') { const b = document.querySelector(`[data-nav="${String(e.data.k).replace(/[^a-z]/g, '')}"]`); if (b && b.onclick) b.onclick(); } });   /* 12-21 2D 매장 화면 버튼 */
 // 아래쪽 고정 메뉴 (앉은 손님만): 매장 · 메뉴 · 내 자리 · 호출 · 카드
 function navUi(){ const me = loadMe(), onRoom = roomOpen(), onMenu = !onRoom && !$('menu').hidden, onSeat = !onRoom && !$('edit').hidden, on = !!me && !onRoom && (onMenu || onSeat);   /* 12-21 매장 화면에선 아래 메뉴줄 숨김(화면 안 버튼) */ $('bnav').hidden = !on; document.body.classList.toggle('hasnav', on);
@@ -1301,15 +1304,15 @@ $('cartOpen').onclick = () => { const me = loadMe(); $('cartNickWrap').hidden = 
 $('cartClose').onclick = () => { $('cartSheet').hidden = true; };
 // 화장실 가는 길: 낯선 → 위쪽 복도 → 왼쪽 복도 → 아래 복도 → 화장실
 var wcRaf = 0;
-// 2026-11-08 사장님 그림: 낯선(오른쪽 위) → 위쪽 바깥 길 왼쪽으로 → 다마·장효 옆으로 내려감 → 아래에서 오른쪽 → ①은 지나치고 ② 낯선 화장실
-const WC_PATH = { 1: 'M258 70 L258 30 L20 30 L20 290 L87 290 L87 280', 2: 'M258 70 L258 30 L20 30 L20 290 L180 290 L180 288' };
-const WC_STEP = { 1: ['낯선 문을 나와 바깥 길로', '왼쪽으로 쭉 가서 모퉁이에서 아래로', '다마 · 장효 옆을 지나 끝에서 오른쪽', '첫 번째 문이 ① 화장실'], 2: ['낯선 문을 나와 바깥 길로', '왼쪽으로 쭉 가서 모퉁이에서 아래로', '다마 · 장효 옆을 지나 끝에서 오른쪽', '① 문은 지나치고 ② 문이 낯선 화장실'] };
+// 2026-12-23 사장님: 화장실 = 장효 옆(옛 ① 자리), 키 받아 가기(비밀번호 없음). 낯선 → 위쪽 바깥 길 왼쪽으로 → 모퉁이에서 아래로 → 끝에서 오른쪽 첫 문
+const WC_PATH = { 2: 'M258 70 L258 30 L20 30 L20 293 L86 293 L86 288' };
+const WC_STEP = { 2: ['카운터에서 화장실 키 받기', '낯선 문을 나와 바깥 길로', '왼쪽 끝까지 가서 모퉁이에서 아래로', '끝에서 오른쪽, 장효 옆 첫 문이 화장실'] };
 function wcGo(n){ cancelAnimationFrame(wcRaf);
   $('wcSteps').innerHTML = WC_STEP[n].map(t => `<li>${t}</li>`).join('');
   const tr = $('wcTrail'), me = $('wcMe'), goal = $('wcGoal'); tr.setAttribute('d', WC_PATH[n]); $('wcBg').setAttribute('d', WC_PATH[n]);
   const L = tr.getTotalLength(), end = tr.getPointAtLength(L); goal.setAttribute('cx', end.x); goal.setAttribute('cy', end.y);
   $('wcR2').setAttribute('stroke', '#7ee08a');
-  const dur = 4200, t0 = performance.now();
+  const dur = 3600, t0 = performance.now();
   const step = now => { if ($('wcSheet').hidden) return; const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, d = L * e, p = tr.getPointAtLength(d), bob = k < 1 ? Math.abs(Math.sin(now / 90)) * 2 : 0;
     tr.setAttribute('stroke-dasharray', `${d} ${L + 1}`);
     me.setAttribute('transform', `translate(${p.x} ${p.y - bob})`);
@@ -1397,6 +1400,20 @@ setTimeout(pushUi, 1500);
 if (loadMe()) { showEdit(); openRoom(); } else { offerLast(); const lv = loadLast(); if (lv) { applyLast(lv); check(); } }
 /* 12-20: 이 폰 기억은 지워졌어도 로그인이 남아 있으면 오늘 캐릭터로 바로 이어가기 */
 if (!loadMe()) uidReady.then(() => N.findMyGuest(null)).then(ex => { if (ex && ex.id && !loadMe() && !busy) { resumeGuest(ex); try { openRoom(); } catch (e) {} } }).catch(() => {});
+/* 12-22 사장님 "뒤로가기 누르면 창이 아예 나가지는 것 막기": 뒤로 = 열린 창 닫기 → 메뉴판이면 이전 화면 → 내 자리면 매장 화면 → 그 밖엔 "한 번 더 누르면 나가요"(2초 안에 한 번 더 누르면 나감)
+   크롬은 손님이 화면을 누르기 전에 넣은 기록은 건너뛰므로, 누를 때마다 막이 없으면 다시 깔아 둠 */
+(function(){ let armed = false, exitAt = 0;
+  const arm = () => { if (armed) return; try { history.pushState({ nsBack: 1 }, ''); armed = true; } catch (e) {} };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, arm, { capture: true, passive: true }));
+  arm();
+  addEventListener('popstate', () => { armed = false;
+    const sh = ['cartSheet', 'wcSheet', 'wifiSheet', 'sheet'].map($).find(el => el && !el.hidden);
+    if (sh) { sh.hidden = true; arm(); return; }
+    if (!$('menu').hidden) { $('menuBack').click(); arm(); return; }
+    if (ROOM_ON && loadMe() && !roomOpen() && (!$('edit').hidden || !$('done').hidden)) { openRoom(); arm(); return; }
+    if (Date.now() - exitAt < 2000) { history.back(); return; }   /* 2초 안에 두 번째 뒤로 → 정말 나감 */
+    exitAt = Date.now(); toast('한 번 더 누르면 방명록에서 나가요'); arm(); });
+})();
 </script>
 <script>
 // ---------- 혼자서도 놀거리: 오늘의 한 잔 · 고양이 찾기 · 한 줄 이어쓰기 (2026-11-08) ----------
