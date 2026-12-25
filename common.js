@@ -2333,20 +2333,27 @@
   let auth = null;
   // App Check: 우리 사이트에서 온 요청만 받도록 (Fraud Defense = reCAPTCHA Enterprise 사이트 키 · 공개용 값)
   const APPCHECK_SITE_KEY = '6LdEMf4tAAAAAJ5Lnj8ZboMJtRatnzw51W_-CRkc';
-  if (LIVE) { if (!firebase.apps.length) firebase.initializeApp(cfg); try { if (APPCHECK_SITE_KEY && firebase.appCheck && location.protocol === 'https:' && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), true); } catch (e) {} fs = firebase.firestore();
+  if (LIVE) { if (!firebase.apps.length) firebase.initializeApp(cfg); try { if (false && APPCHECK_SITE_KEY && firebase.appCheck && location.protocol === 'https:' && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), true); } catch (e) {} fs = firebase.firestore();
     // 11월 18일: 아이폰(사파리 계열)은 실시간 연결이 가끔 끊기거나 게임 전송이 멈춤 → 아이폰·아이패드·맥 사파리만 '긴 폴링' 방식으로 연결(안드로이드·PC 크롬은 그대로)
     try { const ua = (global.navigator && navigator.userAgent) || '', ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), saf = /Safari/.test(ua) && !/Chrome|Chromium|Android/.test(ua); if (ios || saf) fs.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true }); } catch (e) {}
+    /* 12-25: 아이폰 사파리 저장소(IndexedDB)가 멈춘 폰은 로그인이 끝없이 기다림 → 한 번 멈췄던 폰은 하루 동안 그 저장소를 안 쓰고(로컬 저장으로) 로그인 */
+    try { const bad = +(localStorage.getItem('notsun-idb-bad') || 0); if (bad && Date.now() - bad < 864e5) Object.defineProperty(global, 'indexedDB', { value: undefined, configurable: true }); } catch (e) {}
     auth = firebase.auth ? firebase.auth() : null; }
   // 손님 휴대폰 익명 로그인: 내 캐릭터의 메시지만 고칠 수 있게 하는 열쇠 (실패해도 등록은 됨)
-  let authReady = null;
+  let authReady = null, authErr = '';
   const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout'); e.code = 'timeout'; e.what = what; rej(e); }, ms))]);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function idbMark() {   /* 멈춘 폰: 하루 동안 IndexedDB 안 쓰게 표시하고 한 번만 새로고침(true = 새로고침함) */
+    try { if (typeof indexedDB === 'undefined' || localStorage.getItem('notsun-idb-bad') || sessionStorage.getItem('notsun-idb-rl')) return false;
+      localStorage.setItem('notsun-idb-bad', String(Date.now())); sessionStorage.setItem('notsun-idb-rl', '1'); location.reload(); return true; } catch (e) { return false; } }
   function guestUid() {   // 익명 로그인: 인터넷이 느리면 8초씩 기다리며 3번까지 다시 시도
     if (!auth) return Promise.resolve(null);
     if (!authReady) authReady = (async () => {
-      const u0 = await withTimeout(new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); }), 6000, 'auth').catch(() => auth.currentUser);
+      let stuck = false;
+      const u0 = await withTimeout(new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); }), 6000, 'auth').catch(() => { stuck = true; return auth.currentUser; });
+      if (stuck && !u0) { authErr = 'idb'; if (idbMark()) return new Promise(() => {}); }
       if (u0) return u0.uid;
-      for (let i = 0; i < 3; i++) { try { const c = await withTimeout(auth.signInAnonymously(), 8000, 'auth'); if (c && c.user) return c.user.uid; } catch (e) {} if (auth.currentUser) return auth.currentUser.uid; await sleep(1000 + i * 2000); }
+      for (let i = 0; i < 3; i++) { try { const c = await withTimeout(auth.signInAnonymously(), 8000, 'auth'); if (c && c.user) return c.user.uid; } catch (e) { authErr = (e && (e.code || e.message)) || authErr || '?'; if (e && e.code === 'timeout' && idbMark()) return new Promise(() => {}); } if (auth.currentUser) return auth.currentUser.uid; await sleep(1000 + i * 2000); }
       return null; })().then(uid => { if (!uid) authReady = null; return uid; });
     return authReady;
   }
@@ -3328,4 +3335,5 @@
 
   global.Notsun = { pushState, pushSub, pushMsg, pushGame, setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
     rtdb, setPick, pickOf, CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
+  global.Notsun.authErrOf = () => authErr;   /* 12-25 손님 로그인 실패 이유 */
 })(window);

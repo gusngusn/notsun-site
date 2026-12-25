@@ -634,7 +634,7 @@ async function submit(){
     $('doneTitle').textContent = `${$('nick').value.trim()}님, 바에 앉았어요`;
     showMenu('done', `${$('nick').value.trim()}님, 바에 앉았어요! ${v === 1 ? '첫 방문 환영해요 🎉' : `오늘이 ${v}번째 방문이에요 🙌`} 스크린을 확인하고 한 잔 골라보세요.`);
     openRoom();
-  } catch (e) { showErr(navigator.onLine === false ? '인터넷 연결이 끊겼어요. 위 와이파이에 연결한 뒤 다시 눌러주세요.' : N.netErr(e) ? '인터넷이 불안정해서 앉지 못했어요. 와이파이(위 정보)에 연결하거나 잠시 뒤 다시 눌러주세요. 다시 눌러도 두 번 앉지 않아요.' : '등록하지 못했어요. 잠시 뒤 다시 눌러주세요.'); }
+  } catch (e) { showErr(navigator.onLine === false ? '인터넷 연결이 끊겼어요. 위 와이파이에 연결한 뒤 다시 눌러주세요.' : N.netErr(e) ? '인터넷이 불안정해서 앉지 못했어요. 와이파이(위 정보)에 연결하거나 잠시 뒤 다시 눌러주세요. 다시 눌러도 두 번 앉지 않아요.' + ((N.authErrOf && N.authErrOf()) ? ' [' + String(N.authErrOf()).replace('auth/', '') + ']' : '') : '등록하지 못했어요. 잠시 뒤 다시 눌러주세요.'); }
   busy = false; $('go').textContent = '이 모습으로 바에 앉기'; $('quickGo').textContent = '바에 앉기'; check();
 }
 $('go').onclick = () => editingLook ? saveLook() : submit(); $('quickGo').onclick = submit;

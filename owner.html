@@ -431,7 +431,9 @@ if (N.LIVE) {
   $('loginBtn').onclick = async () => {
     $('loginErr').hidden = true;
     try { await firebase.auth().signInWithEmailAndPassword($('email').value.trim(), $('pw').value); }
-    catch (e) { $('loginErr').textContent = '아이디나 비밀번호가 맞지 않아요.'; $('loginErr').hidden = false; }
+    catch (e) { const c = (e && e.code) || ''; /* 12-25: 아이폰 로그인 안 됨 → 진짜 이유를 보이게 */
+      const why = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? '아이디나 비밀번호가 맞지 않아요.' : /network/.test(c) ? '인터넷 연결이 끊겼어요. 와이파이·데이터를 바꿔 다시 눌러 주세요.' : /too-many/.test(c) ? '너무 여러 번 시도해서 잠시 막혔어요. 몇 분 뒤 다시 해 주세요.' : /storage|persistence|indexeddb|web-storage/i.test(c + (e.message || '')) ? '이 브라우저가 로그인 기억을 막고 있어요. 사파리 개인정보 보호 모드를 끄거나 크롬으로 열어 주세요.' : '로그인이 안 됐어요.';
+      $('loginErr').textContent = why + (c ? ' [' + c.replace('auth/', '') + ']' : ''); $('loginErr').hidden = false; }
   };
   $('logout').onclick = () => firebase.auth().signOut();
 } else start();
