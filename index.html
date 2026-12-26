@@ -136,6 +136,7 @@ details.fold{border:1.5px solid var(--glow);background:linear-gradient(180deg,#2
 .wifi{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid #7ab8ff;background:#121a24;border-radius:14px;padding:10px 12px;margin:8px 0}.wifi:empty{display:none}.wifi .wi{font-size:22px}.wifi .wt{flex:1;min-width:150px;line-height:1.35}.wifi .wt b{display:block;font:16px "Do Hyeon",sans-serif;color:#a9d2ff;white-space:nowrap}.wifi .wt span{display:block;font:16px ui-monospace,Menlo,monospace;color:#f6eee6;white-space:nowrap}.wifi button{padding:9px 14px;border-radius:10px;border:0;background:#7ab8ff;color:#0d1520;font:16px "Do Hyeon",sans-serif;cursor:pointer}.wifi small{flex-basis:100%;color:#b9c8da;font-size:12.5px}
 .gflash{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0}.gflash.red{background:radial-gradient(circle,#ff3b2f55,#ff3b2fcc)}.gflash.soft{background:#ffd36a33}.gflash.go{animation:gfl .9s ease-out}
 .gflash.red.go{animation:gfl .45s ease-out 3}@keyframes gfl{0%{opacity:1}100%{opacity:0}}
+.findbtn{display:block;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:14px;border:1.5px dashed #ffb27a;background:#24140f;color:#f3e6da;font-size:14px;text-align:left;line-height:1.4}.findbtn b{color:#ffc28a}.findbtn[hidden]{display:none}.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:52vh;overflow:auto;margin:10px 0}.fgrid button{background:#2a1a1b;border:1px solid #5a3a3b;border-radius:12px;padding:6px 2px;color:#f3e6da;font-size:13px}.fgrid canvas{width:42px;height:66px;image-rendering:pixelated;display:block;margin:0 auto 4px}
 .lastbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid #b8f08a;background:#16200f;border-radius:14px;padding:10px 12px;margin-bottom:10px}.lastbox canvas{width:56px;height:88px;image-rendering:pixelated;background:#2a1416;border-radius:8px}.lastbox .lt{flex:1;min-width:150px;line-height:1.4}.lastbox .lt b{display:block;font:18px "Do Hyeon",sans-serif;color:#d4f7b0}.lastbox .lt span{font-size:15px;color:#e8f0dc}.lastbox em{font-style:normal;color:#fff}.lastbox .lb{display:flex;gap:6px;flex-basis:100%}.lastbox .lb .btn{flex:1}
 .grecaptcha-badge{visibility:hidden}.netbar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#7a1f22;color:#fff;text-align:center;font-size:14px;padding:10px 12px}.rcnote{text-align:center;font-size:11px;color:#7a6a64;margin:18px 16px 90px}.rcnote a{color:#9a8a84}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:max-content;max-width:92vw;z-index:20;background:#2a1d1f;border:1px solid var(--glow);color:#ffe2c4;border-radius:999px;padding:12px 18px;font-size:16px;box-shadow:0 8px 30px #0008;max-width:92vw;text-align:center}
@@ -227,6 +228,7 @@ body.inroom .catcard,body.inroom .pushpill{top:calc(var(--mapTop, 160px) + 8px)}
   <div class="closedbox" id="closedBox" hidden><b>🌙 지금은 영업시간이 아니에요</b><small id="closedTxt"></small></div>
   <section class="quick" aria-label="빠르게 앉기">
     <div class="lastbox" id="lastBox" hidden></div>
+    <button class="findbtn" id="findBtn" type="button" hidden>🙋 아까 앉았는데 내 캐릭터가 사라졌나요? <b>내 캐릭터 찾기</b></button>
     <div class="qtop">
       <div class="qbox"><canvas id="qpreview" width="70" height="110" aria-label="랜덤 캐릭터"></canvas><button class="dice" id="dice" type="button" aria-label="캐릭터 다시 뽑기">🎲</button></div>
       <div><p class="qtitle">닉네임만 쓰면 끝</p><p class="qsub">캐릭터는 랜덤으로 만들어져요. 앉은 뒤 '내 캐릭터 꾸미기'에서 바꿀 수 있어요.</p></div>
@@ -644,7 +646,25 @@ $('nick').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isCompo
 let reAsked = false;
 const nkNorm = t => String(t || '').trim().toLowerCase();
 function sameNickOld(nk){ if (!nk) return null; const l = (allGuests || []).filter(g => !g.left && !g.npc && g.uid && g.uid !== myUidV && nkNorm(g.nick) === nkNorm(nk)); return l.length ? l[l.length - 1] : null; }
-function askRe(g){ const old = document.getElementById('reBox'); if (old) old.remove();
+/* 12-26 사장님: 사파리 개인정보 보호 모드처럼 폰이 기억을 금방 지우는 손님 → 이름을 무작위로 앉아도 오늘 앉은 캐릭터 목록에서 골라 이어 앉기 */
+const tsMs = t => !t ? 0 : t.toMillis ? t.toMillis() : t.seconds ? t.seconds * 1000 : +t || 0;
+function findCands(){ const now = Date.now(); return (allGuests || []).filter(g => !g.left && !g.npc && g.uid && g.uid !== myUidV && g.nick && (!tsMs(g.ts) || now - tsMs(g.ts) < 4 * 3600e3)).sort((x, y) => tsMs(y.ts) - tsMs(x.ts)).slice(0, 30); }
+function updFind(){ const b = $('findBtn'); if (!b) return; b.hidden = !!loadMe() || $('form').hidden || !findCands().length; }
+function openFind(){ const l = findCands(); if (!l.length) { updFind(); return; } const old = document.getElementById('findBox'); if (old) old.remove();
+  const box = document.createElement('div'); box.id = 'findBox';
+  box.style.cssText = 'position:fixed;inset:0;z-index:80;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
+  box.innerHTML = `<div style="background:#1a1011;border:1px solid #5a3a3b;border-radius:20px;padding:16px 14px;max-width:360px;width:100%;color:#f3e6da;text-align:center;box-shadow:0 10px 30px #000c">
+    <p style="font-size:18px;margin:0 0 4px">🙋 내 캐릭터를 눌러 주세요</p>
+    <p style="font-size:12.5px;color:#c9b6a8;margin:0;line-height:1.5">휴대폰이 기억을 지우면 처음 온 사람처럼 보일 때가 있어요.<br>내 캐릭터를 누르면 그 모습 그대로 이어서 앉아요.</p>
+    <div class="fgrid">${l.map((g, i) => `<button type="button" data-i="${i}"><canvas width="56" height="88"></canvas>${escH(g.nick)}</button>`).join('')}</div>
+    <button id="findNo" style="width:100%;padding:10px;border-radius:14px;border:1px solid #5a3a3b;background:#2a1a1b;color:#f3e6da;font-size:14px">목록에 없어요 · 닫기</button></div>`;
+  document.body.appendChild(box);
+  box.querySelectorAll('.fgrid button').forEach(bt => { const g = l[+bt.dataset.i];
+    try { N.drawPreview(bt.querySelector('canvas'), { hair: g.hair, skin: g.skin, shirt: g.shirt, pants: g.pants || N.PANTS, style: g.style, ex: g.ex || '00000' }, g.drink, ''); } catch (e) {}
+    bt.onclick = () => { box.remove(); askRe(g, true); }; });
+  $('findNo').onclick = () => box.remove(); box.onclick = e => { if (e.target === box) box.remove(); }; }
+$('findBtn').onclick = openFind;
+function askRe(g, fromFind){ const old = document.getElementById('reBox'); if (old) old.remove();
   const box = document.createElement('div'); box.id = 'reBox';
   box.style.cssText = 'position:fixed;inset:0;z-index:80;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px';
   box.innerHTML = `<div style="background:#1a1011;border:1px solid #5a3a3b;border-radius:20px;padding:18px 16px;max-width:340px;width:100%;color:#f3e6da;text-align:center;box-shadow:0 10px 30px #000c">
@@ -652,21 +672,21 @@ function askRe(g){ const old = document.getElementById('reBox'); if (old) old.re
     <p style="font-size:18px;margin:8px 0 4px"><b style="color:#ffc28a">${escH(g.nick)}</b>님, 혹시 아까 앉았던 분이세요?</p>
     <p style="font-size:13px;color:#c9b6a8;margin:0 0 14px;line-height:1.5">창을 닫았다 열면 휴대폰이 기억을 지울 때가 있어요.<br>같은 분이면 이 모습 그대로 이어서 앉아요.</p>
     <button id="reYes" style="width:100%;padding:12px;border-radius:14px;border:0;background:#ff8a5c;color:#2a1200;font-size:16px;margin-bottom:8px">🙌 네, 이 모습으로 이어서 앉기</button>
-    <button id="reNo" style="width:100%;padding:10px;border-radius:14px;border:1px solid #5a3a3b;background:#2a1a1b;color:#f3e6da;font-size:14px">아니요, 다른 사람이에요</button></div>`;
+    <button id="reNo" style="width:100%;padding:10px;border-radius:14px;border:1px solid #5a3a3b;background:#2a1a1b;color:#f3e6da;font-size:14px">${fromFind ? '아니요, 다시 고를게요' : '아니요, 다른 사람이에요'}</button></div>`;
   document.body.appendChild(box);
   try { N.drawPreview($('rePrev'), { hair: g.hair, skin: g.skin, shirt: g.shirt, pants: g.pants || N.PANTS, style: g.style, ex: g.ex || '00000' }, g.drink, ''); } catch (e) {}
   $('reYes').onclick = () => { box.remove(); reAsked = true;
     try { applyLast({ nick: g.nick, look: { hair: g.hair, skin: g.skin, shirt: g.shirt, pants: g.pants || N.PANTS, style: g.style, ex: g.ex || '00000' }, drink: g.drink, talk: g.talk || 0 }); } catch (e) {}
     if (!$('msg').value.trim() && g.msg) $('msg').value = String(g.msg).slice(0, 24);
     submit(); };
-  $('reNo').onclick = () => { box.remove(); reAsked = true; submit(); }; }
+  $('reNo').onclick = () => { box.remove(); if (fromFind) { openFind(); return; } reAsked = true; submit(); }; }
 // 오늘 이미 앉은 캐릭터로 돌아가기 (다른 탭·삭제된 기록 등으로 내 자리를 잃었을 때)
 function resumeGuest(g){
   saveMe({ day: g.day, id: g.id, editable: true, nick: g.nick, look: { hair: g.hair, skin: g.skin, shirt: g.shirt, pants: g.pants || N.PANTS, style: g.style, ex: g.ex || '00000' }, drink: g.drink, msg: g.msg || '', v: g.v || visitCount(), talk: g.talk || 0, cos: g.cos, cosDrawn: g.cos !== undefined, nolast: !!g.nolast, noheart: !!g.noheart });
   showEdit(); toast(`🙌 ${g.nick}님은 오늘 이미 바에 앉아 있어요. 그 캐릭터로 이어갈게요. 모습은 '✏️ 꾸미기'에서 바꿀 수 있어요`); }
 // 새 캐릭터 대신 지금 캐릭터 꾸미기 (한 손님이 하루에 캐릭터를 여러 개 만들지 않게)
 function lookOrRestart(){ if (loadMe()) { $('done').hidden = true; $('menu').hidden = true; $('cartbar').hidden = true; $('lookBtn').onclick(); } else restart(); }
-function restart(){ diceN = 0; const old = loadMe(); if (old && old.id) N.setGuestLeft(old.id, true).catch(() => {}); saveMe(null); randomize(); $('nick').value = ''; $('msg').value = ''; $('done').hidden = true; $('edit').hidden = true; $('menu').hidden = true; $('cartbar').hidden = true; $('form').hidden = false; scrollTo(0, 0); check(); }
+function restart(){ diceN = 0; const old = loadMe(); if (old && old.id) N.setGuestLeft(old.id, true).catch(() => {}); saveMe(null); randomize(); $('nick').value = ''; $('msg').value = ''; $('done').hidden = true; $('edit').hidden = true; $('menu').hidden = true; $('cartbar').hidden = true; $('form').hidden = false; scrollTo(0, 0); check(); try { updFind(); } catch (e) {} }
 $('again').onclick = lookOrRestart; $('again2').onclick = lookOrRestart;
 // 내 캐릭터 기억하기 (이 휴대폰 안에만 저장, 같은 영업일 동안)
 const ME_KEY = 'notsun-me' + (new URLSearchParams(location.search).get('duid') || '').slice(0, 12);  // duid: 데모 시뮬레이션용
@@ -690,7 +710,7 @@ function showEdit(){
   const me = loadMe(); if (!me) { restart(); return; }
   N.drawPreview($('meEdit'), me.look, me.drink, myCos(me.look.style).k); refreshCos();
   $('editTitle').textContent = (me.v | 0) > 1 ? `${me.nick}님, 다시 오셨네요` : `${me.nick}님 자리`; $('hubMsg').textContent = me.msg ? `지금 한 줄: "${me.msg}"` : '스크린 속 바에 앉아 있어요.'; $('newMsg').value = ''; renderPrefs(); renderOrders(); renderHearts(); renderQ();
-  $('editErr').hidden = true; $('form').hidden = true; $('done').hidden = true; $('edit').hidden = false; scrollTo(0, 0);
+  $('editErr').hidden = true; $('form').hidden = true; $('done').hidden = true; $('edit').hidden = false; scrollTo(0, 0); try { updFind(); } catch (e) {}
 }
 var editingLook = false;
 $('lookCancel').onclick = () => endLookEdit();
@@ -766,7 +786,7 @@ function onCatVisit(v){ const me = loadMe(), was = catVisit, mine = was && me &&
   if (mine && !v && !GM && Date.now() < was.lu - 1500 && Date.now() - Math.max(was.lu - 45000, petLast) > 30000) toast(`😾 ${was.name || '고양이'}${catJ(was.name)} 삐져서 가버렸어요… 다음엔 꼭 쓰다듬어 주세요`);
   catVisit = v; petN = 0; renderCatVisit(); }
 setInterval(renderCatVisit, 1000);
-N.watchGuests(N.bizDate(), list => { allGuests = list || []; renderHearts(); heartWatch(); });
+N.watchGuests(N.bizDate(), list => { allGuests = list || []; renderHearts(); heartWatch(); try { updFind(); } catch (e) {} });
 function mutualSeen(){ try { return JSON.parse(localStorage.getItem(mutualKey())) || []; } catch (e) { return []; } }
 function mutualAdd(id){ const m = mutualSeen(); if (!m.includes(id)) { m.push(id); try { localStorage.setItem(mutualKey(), JSON.stringify(m)); } catch (e) {} } }
 async function loadSent(){ if (heartTo) return heartTo; const me = loadMe(); try { heartTo = await N.heartsSent(me && me.day); } catch (e) { return heartTo || []; } return heartTo; }
