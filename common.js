@@ -995,27 +995,11 @@
   // 자리 배정: 온 순서대로 빈자리에 앉고, 계산하고 나간 손님 자리는 '나간 뒤에 온' 손님부터 씀 → 누가 나가도 다른 손님 자리가 바뀌지 않음
   // (모든 기기가 같은 기록으로 같은 결과를 얻음 · 사장님이 지정한 자리는 우선)
   const msOf = v => v && v.toMillis ? v.toMillis() : (+v || 0);
-  // ---------- 실시간 데이터베이스(12-19): 손님 폰 걷기·메시지(net3d.js) · 손님이 고른 자리(pick/날짜/손님번호 = {c 자리코드, u uid, t 시각}) ----------
-  const RTDB_URL = 'https://notsun-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app';
-  let rtdbP = null, PICKS = {}, pickOn = false; const pickL = [];
-  function rtdb() { if (!LIVE) return Promise.resolve(null); if (rtdbP) return rtdbP;
-    rtdbP = new Promise(ok => { const go = () => { try { ok(firebase.app().database(RTDB_URL)); } catch (e) { ok(null); } };
-      if (firebase.database) go(); else { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'; sc.onload = go; sc.onerror = () => ok(null); document.head.appendChild(sc); } });
-    return rtdbP; }
-  function startPicks() { if (pickOn) return; pickOn = true; const day = bizDate(), fire = () => pickL.forEach(f => { try { f(); } catch (e) {} });
-    if (LIVE) { rtdb().then(db => { if (db) db.ref('pick/' + day).on('value', s => { PICKS = s.val() || {}; fire(); }, () => {}); }); return; }
-    let key = ''; const read = () => { const v = lsGet('notsun-pick-' + day, {}), k = JSON.stringify(v); if (k === key) return; key = k; PICKS = v; fire(); }; read(); listeners.push(read); }
-  async function setPick(gid, code) { const day = bizDate(); gid = String(gid || ''); code = String(code || '').slice(0, 4); if (!gid || !SEAT_BY_CODE[code]) throw new Error('seat');
-    if (LIVE) { const db = await rtdb(), uid = await guestUid(); if (!db || !uid) throw new Error('auth'); await withTimeout(db.ref(`pick/${day}/${gid}`).set({ c: code, u: uid, t: firebase.database.ServerValue.TIMESTAMP }), 10000, 'pick'); return; }
-    const v = lsGet('notsun-pick-' + day, {}); v[gid] = { c: code, u: 'demo', t: Date.now() }; lsSet('notsun-pick-' + day, v); ping(); setTimeout(() => listeners.forEach(f => f()), 0); }
-  const pickOf = gid => (PICKS[gid] && PICKS[gid].c) || '';
   function placeGuests(guests, seats) {
     const arrOf = g => msOf(g.ts) || msOf(g.ms0) || (g.npc ? msOf(g.ms) : 0);
     guests = guests.map((g, i) => [g, i]).sort((a, b) => (arrOf(a[0]) || 9e15) - (arrOf(b[0]) || 9e15) || a[1] - b[1]).map(x => x[0]);   // 한 줄 바꿔도 순서 그대로
     const map = seats || {}, present = guests.filter(g => !g.left), fixed = new Map(), fixedCodes = new Set();
     present.forEach(g => { const c = g.id && map[g.id]; if (c && SEAT_BY_CODE[c] && !fixedCodes.has(c)) { fixedCodes.add(c); fixed.set(g, SEAT_BY_CODE[c]); } });
-    /* 12-20 사장님 "왔다갔다·불안정": 전에는 누가 자리를 고를 때마다 안 고른 손님들이 전부 한 칸씩 밀려 자리를 옮김
-       → 먼저 사장님 지정석만 빼고 도착 순서대로 앉힌 뒤, 고른 손님만 그 자리로 옮김(그 자리에 있던 손님 한 명만 빈자리로) */
     const occ = new Map(), at = new Map();   // 자리코드 → 손님, 손님 → 자리
     guests.forEach(g => { if (fixed.has(g)) return; const arr = arrOf(g);
       for (const [code, o] of occ) if (o.left && arr && msOf(o.lts) && msOf(o.lts) <= arr) { occ.delete(code); at.delete(o); }
@@ -1023,14 +1007,6 @@
       let slot = ORDER.find(x => !fixedCodes.has(x.code) && !occ.has(x.code));
       if (!slot) { const old = [...occ.entries()].find(([, o]) => !o.left) || [...occ.entries()][0]; if (!old) return; slot = SEAT_BY_CODE[old[0]]; at.delete(old[1]); occ.delete(old[0]); }
       occ.set(slot.code, g); at.set(g, slot); });
-    // 12-19: 손님이 폰에서 직접 고른 자리(실시간 DB pick) — 사장님이 리모컨에서 정한 자리가 먼저, 같은 자리는 먼저 고른 손님
-    const picked = new Set(), bumped = [];
-    present.filter(g => !fixed.has(g) && g.id && PICKS[g.id] && PICKS[g.id].c).sort((a, b) => (PICKS[a.id].t || 0) - (PICKS[b.id].t || 0)).forEach(g => { const c = PICKS[g.id].c;
-      if (!SEAT_BY_CODE[c] || fixedCodes.has(c) || picked.has(c)) return;
-      const mine = at.get(g); if (mine && occ.get(mine.code) === g) occ.delete(mine.code);   // 고른 손님이 있던 자리는 비워 둠(다른 손님은 안 움직임)
-      const h = occ.get(c); if (h && h !== g) { at.delete(h); if (!h.left) bumped.push(h); }
-      occ.set(c, g); at.set(g, SEAT_BY_CODE[c]); picked.add(c); });
-    bumped.forEach(h => { const slot = ORDER.find(x => !fixedCodes.has(x.code) && !occ.has(x.code)); if (slot) { occ.set(slot.code, h); at.set(h, slot); } });   // 고른 자리에 있던 손님만 빈자리로
     return present.filter(g => fixed.has(g) || at.has(g)).map(g => ({ g, slot: fixed.get(g) || at.get(g) }));
   }
   // 창밖 날씨: 대구 실제 날씨(Open-Meteo, 무료·키 없음)를 10분마다 · ?wx=rain|snow|storm|cloud|fog|clear 로 시험 가능
@@ -2333,53 +2309,23 @@
   let auth = null;
   // App Check: 우리 사이트에서 온 요청만 받도록 (Fraud Defense = reCAPTCHA Enterprise 사이트 키 · 공개용 값)
   const APPCHECK_SITE_KEY = '6LdEMf4tAAAAAJ5Lnj8ZboMJtRatnzw51W_-CRkc';
-  if (LIVE) { if (!firebase.apps.length) firebase.initializeApp(cfg); try { if (false && APPCHECK_SITE_KEY && firebase.appCheck && location.protocol === 'https:' && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), true); } catch (e) {} fs = firebase.firestore();
+  if (LIVE) { if (!firebase.apps.length) firebase.initializeApp(cfg); try { if (APPCHECK_SITE_KEY && firebase.appCheck && location.protocol === 'https:' && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), true); } catch (e) {} fs = firebase.firestore();
     // 11월 18일: 아이폰(사파리 계열)은 실시간 연결이 가끔 끊기거나 게임 전송이 멈춤 → 아이폰·아이패드·맥 사파리만 '긴 폴링' 방식으로 연결(안드로이드·PC 크롬은 그대로)
     try { const ua = (global.navigator && navigator.userAgent) || '', ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), saf = /Safari/.test(ua) && !/Chrome|Chromium|Android/.test(ua); if (ios || saf) fs.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true }); } catch (e) {}
-    /* 12-25: 아이폰 사파리 저장소(IndexedDB)가 멈춘 폰은 로그인이 끝없이 기다림 → 한 번 멈췄던 폰은 하루 동안 그 저장소를 안 쓰고(로컬 저장으로) 로그인 */
-    try { const bad = +(localStorage.getItem('notsun-idb-bad') || 0); if (bad && Date.now() - bad < 864e5) Object.defineProperty(global, 'indexedDB', { value: undefined, configurable: true }); } catch (e) {}
     auth = firebase.auth ? firebase.auth() : null; }
   // 손님 휴대폰 익명 로그인: 내 캐릭터의 메시지만 고칠 수 있게 하는 열쇠 (실패해도 등록은 됨)
-  let authReady = null, authErr = '';
+  let authReady = null;
   const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout'); e.code = 'timeout'; e.what = what; rej(e); }, ms))]);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  function idbMark() {   /* 멈춘 폰: 하루 동안 IndexedDB 안 쓰게 표시하고 한 번만 새로고침(true = 새로고침함) */
-    try { if (typeof indexedDB === 'undefined' || localStorage.getItem('notsun-idb-bad') || sessionStorage.getItem('notsun-idb-rl')) return false;
-      localStorage.setItem('notsun-idb-bad', String(Date.now())); sessionStorage.setItem('notsun-idb-rl', '1'); location.reload(); return true; } catch (e) { return false; } }
   function guestUid() {   // 익명 로그인: 인터넷이 느리면 8초씩 기다리며 3번까지 다시 시도
     if (!auth) return Promise.resolve(null);
     if (!authReady) authReady = (async () => {
-      let stuck = false;
-      const u0 = await withTimeout(new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); }), 6000, 'auth').catch(() => { stuck = true; return auth.currentUser; });
-      if (stuck && !u0) { authErr = 'idb'; if (idbMark()) return new Promise(() => {}); }
+      const u0 = await withTimeout(new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); }), 6000, 'auth').catch(() => auth.currentUser);
       if (u0) return u0.uid;
-      for (let i = 0; i < 3; i++) { try { const c = await withTimeout(auth.signInAnonymously(), 8000, 'auth'); if (c && c.user) return c.user.uid; } catch (e) { authErr = (e && (e.code || e.message)) || authErr || '?'; if (e && e.code === 'timeout' && idbMark()) return new Promise(() => {}); } if (auth.currentUser) return auth.currentUser.uid; await sleep(1000 + i * 2000); }
+      for (let i = 0; i < 3; i++) { try { const c = await withTimeout(auth.signInAnonymously(), 8000, 'auth'); if (c && c.user) return c.user.uid; } catch (e) {} if (auth.currentUser) return auth.currentUser.uid; await sleep(1000 + i * 2000); }
       return null; })().then(uid => { if (!uid) authReady = null; return uid; });
     return authReady;
   }
-  // ---------- 손님 폰 알림(12-20 사장님): 사이트를 닫아도 메시지·게임 시작 알림(sw.js + netlify/functions/push.mjs) ----------
-  //   손님이 '알림 받기'를 누르면 이 폰의 알림 주소를 RTDB push/영업일/uid 에 저장 → 메시지 보낸 사람·게임 진행 기기가 중계 함수를 부름
-  const PUSH_PUB = 'BKzVRcRfKafk9lvblukMiGQe23d6LTqe84KajlS3hhuLmZ52ZwUj-7-IhHKOBt-_AUWMB56OKKG98cYxCw1l8MI';
-  const PUSH_LABEL = { face: '🧑 인물퀴즈', cho: '🔤 초성퀴즈', liar: '🕵️ 라이어 게임', img: '🖼 이미지 퀴즈', line: '🎬 명대사 퀴즈', auc: '💘 솔로파티 경매' };
-  const pushOk = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
-  const isIosDev = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  function pushState() { if (!pushOk()) return isIosDev() ? 'ios' : 'no'; return Notification.permission; }   // granted · denied · default · ios(홈 화면에 추가해야 됨) · no
-  async function pushSub(ask) {
-    if (!pushOk()) return pushState();
-    if (ask) { const r = await Notification.requestPermission(); if (r !== 'granted') return r; } else if (Notification.permission !== 'granted') return Notification.permission;
-    if (!LIVE) return 'granted';
-    const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) { const b = atob(PUSH_PUB.replace(/-/g, '+').replace(/_/g, '/')), key = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) key[i] = b.charCodeAt(i);
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); }
-    const j = sub.toJSON(), uid = await guestUid(), db = await rtdb(); if (!uid || !db) return 'auth';
-    await withTimeout(db.ref(`push/${bizDate()}/${uid}`).set({ e: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, t: Date.now() }), 10000, 'push');
-    return 'granted';
-  }
-  async function pushCall(body) { try { const u = auth && auth.currentUser; if (!LIVE || !u) return null; const tok = await u.getIdToken();
-    const r = await fetch('/.netlify/functions/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, tok }) }); return await r.json(); } catch (e) { return null; } }
-  const pushMsg = (to, id) => pushCall({ kind: 'msg', to, id });
-  const pushGame = (type, n) => pushCall({ kind: 'game', n, label: PUSH_LABEL[type] || (typeof AUTO_LABEL !== 'undefined' && AUTO_LABEL[type]) || '🎮 게임' });
   const netErr = e => !!(e && (e.code === 'timeout' || e.code === 'unavailable' || e.code === 'deadline-exceeded' || e.message === 'auth' || (typeof navigator !== 'undefined' && navigator.onLine === false)));
   const DEMO_KEY = d => 'notsun-demo3-' + d;
   const chan = ('BroadcastChannel' in global) ? new BroadcastChannel('notsun-guestbook') : null;
@@ -2468,10 +2414,7 @@
     // 같은 기기(uid)가 오늘 여러 번 앉았으면 스크린에는 가장 최근 캐릭터 하나만 (기록은 그대로, 리모컨에선 전부 보임)
     // 11월 21일: 사장 계정(이메일 로그인)은 사장님 두 분 폰이 같은 계정 → 스크린이 사장 계정으로 로그인돼 있으면 그 계정 캐릭터는 묶지 않고 다 보여줌
     const oneEach = l => { const su = auth && auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : ''; const last = new Map(); l.forEach(g => { if (g.uid && !g.left) last.set(g.uid, g); }); return l.filter(g => !g.uid || g.left || g.uid === su || last.get(g.uid) === g); };
-    /* 12-20 사장님: 폰이 기억을 지워 '이어서 앉기'로 다시 만든 캐릭터(같은 닉네임+같은 모습, 다른 uid)는 가장 최근 것만 */
-    const reKey = g => String(g.nick || '').trim().toLowerCase() + '#' + [g.style, g.hair, g.skin, g.shirt, g.pants || '', g.ex || ''].join('|');
-    const oneRe = l => { const last = new Map(); l.forEach(g => { if (g.uid && !g.left && !g.npc) last.set(reKey(g), g); }); return l.filter(g => !g.uid || g.left || g.npc || last.get(reKey(g)) === g); };
-    const keep = l => all ? l : oneEach(l.filter(g => valid(g) && clean(g.nick) && clean(g.msg)));   /* 12-31 사장님 '단순하게': 이름·모습으로 다른 로그인 번호 숨기기(oneRe) 뺌 */
+    const keep = l => all ? l : oneEach(l.filter(g => valid(g) && clean(g.nick) && clean(g.msg)));
     if (LIVE) {
       return relisten((err, ok) => fs.collection('days').doc(day).collection('guests').orderBy('ts').limit(300).onSnapshot(snap => { ok();
         cb(keep(snap.docs.map(d => { const g = d.data(); return { ...g, id: d.id, ms: g.mts ? g.mts.toMillis() : g.ts ? g.ts.toMillis() : Date.now() }; })));
@@ -2506,7 +2449,6 @@
     if (LIVE) return relisten((err, ok) => { let first = true; return fs.collection('catpets').where('day', '==', day).onSnapshot(sn => { ok(); if (first) { first = false; return; } sn.docChanges().forEach(ch => { if (ch.type !== 'removed') { const v = ch.doc.data(); cb({ gid: v.gid, cat: v.cat | 0, ms: Date.now() }); } }); }, err); });
     let seenN = lsGet('notsun-catpets', []).length; const read = () => { const l = lsGet('notsun-catpets', []); if (l.length > seenN) l.slice(seenN - l.length).forEach(v => cb({ gid: v.gid, cat: v.cat | 0, ms: Date.now() })); seenN = l.length; }; listeners.push(read); return () => {}; }
   function watchOwner(cb) {
-    try { startPicks(); pickL.push(() => cb(state)); } catch (e) {}
     let state = { owners: normOwners(null), live: null, theme: 'auto', seats: {}, lucky: null, best: null, vip: [] };
     if (LIVE) {
       const u1 = relisten((err, ok) => fs.collection('owner').doc('settings').onSnapshot(d => { ok(); const v = d.exists ? d.data() : {}; state = { ...state, owners: withOff(normOwners(v.owners || null), cleanOff(v.off)), theme: v.theme || 'auto', seats: cleanSeats(v.seats), ...cleanEvents(v) }; cb(state); }, err));
@@ -2716,7 +2658,7 @@
     return Object.values(by).map(t => ({ ...t, n: t.gids.size })).sort((a, b) => b.n - a.n || a.at - b.at); }
   const requestGame = (gid, nick, type) => gameAct(0, 'req', { gid, nick, v: AUTO_ORDER.indexOf(type) });
   const markReqDone = (type, cur, upto) => saveEvent('rqdone', { day: bizDate(), m: { ...(cur || {}), [type]: Math.max(+upto || 0, (cur || {})[type] || 0) || Date.now() } });   // 그때까지 들어온 신청(가장 늦은 시각)까지 정리 → 기기 시계가 달라도 안전
-  async function notifyOwner(title, message) { if (!ntfyTopic) return; try { await ntfyPost({ topic: ntfyTopic, title, message, priority: 4, tags: ['alarm_clock'] }); } catch (e) {} }
+  async function notifyOwner(title, message) { if (!ntfyTopic) return; try { await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: ntfyTopic, title, message, priority: 4, tags: ['alarm_clock'] }) }); } catch (e) {} }
   // c = 기수 옷 색(휴대폰 버튼 색), coat/sh/mane = 말 털색, sock = 흰 양말
   const RACE_HORSES = [
     { n: '당근이', c: '#ff8a2a', coat: '#c8743a', sh: '#94501f', mane: '#6a2e12', sock: 0, ln: ['당근 주면 뛴다 🥕', '오늘 컨디션 최상!', '1등 하면 당근 두 개'], win: '당근 파티다 🥕' },
@@ -3015,15 +2957,13 @@
     return id;
   }
   // 사장님 휴대폰 푸시 (ntfy 앱 · 채널 이름은 사장 리모컨에서 설정)
-  // 12-19: ntfy.sh가 브라우저에서 바로 보낸 알림을 막음(403 blocked) → 우리 사이트 중계 함수(netlify/functions/ntfy.mjs)로 보냄. 시험 서버처럼 함수가 없으면 옛 방식
-  async function ntfyPost(body) { try { const r = await fetch('/.netlify/functions/ntfy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok) return; if (r.status !== 404 && r.status !== 405 && r.status !== 501) throw new Error('relay ' + r.status); } catch (e) { if (location.hostname.endsWith('netlify.app')) throw e; } await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) }); }
   let ntfyTopic = '';
   async function notifyPhones(o, topic) {
     const tp = topic || ntfyTopic; if (!tp) return;
     const lines = o.items.map(it => `${it.name} ×${it.qty}`).join(', ');
     const body = o.kind === 'call' ? { topic: tp, title: `🙋 호출 · ${o.nick || '손님'}`, message: o.items.map(it => it.name).join(', ') + (o.note ? `\n${o.note}` : ''), priority: 4, tags: ['raising_hand'] }  // 호출은 '우선순위 높음' 칸 → 휴대폰에서 알림음을 따로 지정
       : { topic: tp, title: `🍸 새 주문 · ${o.nick || '손님'}`, message: lines + (o.note ? `\n요청: ${o.note}` : '') + `\n${(o.total || 0).toLocaleString()}원`, priority: 5, tags: ['bell'] };
-    await ntfyPost(body);
+    await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) });
   }
   const normItems = l => (Array.isArray(l) ? l : []).slice(0, 20).map(it => ({ name: String((it && it.name) || '').slice(0, 30), qty: Math.max(1, Math.min(20, (it && it.qty) | 0)), price: Math.max(0, (it && it.price) | 0), icon: typeof (it && it.icon) === 'string' ? it.icon.slice(0, 12) : 'cocktail', svc: Math.max(0, Math.min(20, (it && it.svc) | 0)) })).map(it => { it.svc = Math.min(it.svc, it.qty); if (!it.svc) delete it.svc; return it; });
   const normOrder = (id, v) => ({ id, day: v.day, uid: v.uid, gid: String(v.gid || '').slice(0, 40), nick: String(v.nick || '').slice(0, 8), items: normItems(v.items), note: v.note || '', total: v.total | 0, status: v.status || 'new', show: v.show !== false, kind: v.kind === 'call' ? 'call' : '', re: !!v.re, by: v.by === 'owner' ? 'owner' : '', svcW: Math.max(0, v.svcW | 0), ms: v.ts && v.ts.toMillis ? v.ts.toMillis() : (v.ms || Date.now()) });
@@ -3333,7 +3273,6 @@
     lsSet('notsun-owner-live', { who, msg, ms: Date.now() }); ping();
   }
 
-  global.Notsun = { pushState, pushSub, pushMsg, pushGame, setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
-    rtdb, setPick, pickOf, CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
-  global.Notsun.authErrOf = () => authErr;   /* 12-25 손님 로그인 실패 이유 */
+  global.Notsun = { setGuestLeft, findMyGuest, resetDay, watchChat, sendChat, closeChat, CHAT_MAX, CHAT_LEN, makeNpcs, setNpcs, NPC_MAX, saveGameHost, loadGameHost, gameTx, saveGameHb, watchGameHb, setWifi, wifiQrText, SHOP_WIFI, GAME_TYPES, RACE_HORSES, horseSprite, raceProg, raceInfo, RACE_T0, raceGT, raceReal, BAL_QS, OX_QS, FACE_QS, faceOk, faceInfo, faceSrc, IMG_QS, LIAR_CATS, liarPack, liarOpen, LIAR_MARK, BOMB_CATS, BOMB_ROUNDS, BOMB_PENALTY, PEN_TYPES, PEN_NM, PEN_HOW, penInfo, AUC_K, aucDrinks, aucSpent, aucChips, aucInfo, aucWords, AUC_RULES, aucRule, aucFund, aucAmt, bombMsg, bombRead, faceMsg, faceRead, isGameMsg, CHO_CATS, CHO_QS, chosung, choInfo, choOk, choSec, sendHeart, heartsSent, isMutual, HEART_MAX, W, H, OWNER_EMAIL, DRINKS, SEXES, HAIR_STYLES, LOOK_THEMES, FITS, COS_DESC, issueLegendCoupon, BOTTOMS, ACCS, HAIR_X, TOPS, EYES, ACC_X, SHOES, PANTS_COLORS, EX_RE, setGuestCos, HAIR_COLORS, SKIN_COLORS, SHIRT_COLORS, PANTS, DEFAULT_OWNERS,
+    CAT_HIDE, shopOpen, STORY, balSet, muteSfx: v => { SFX.mute = !!v; }, BAL_SEC, setCatVisit, watchCatVisit, petCat, safeReload, netErr, newOrderId: () => LIVE ? fs.collection('orders').doc().id : 'o' + Date.now(), watchCatPets, THEMES, resolveTheme, costumeFor, drawCostume, cosSeed, seasonCostume, rollSeason, seasonPool, cosOf, OWNER_COS, ownerCostume, cardAura, AURA_FX, makeCard, saveTheme, bizDate, colorsFromImage, sprite, drawPreview, createScene, addGuest, updateMsg, updatePrefs, sendCheer, watchCheers, setQuestion, removeGuest, watchGuests, SEATS, placeGuests, saveSeats, saveOff, onScreen, drawLucky, setBest, setVip, issueCoupon, useCoupon, clearUsedCoupons, DEFAULT_MENU, MENU_NOTES, watchMenu, saveMenu, placeOrder, watchOrders, getOrdersDay, watchMyOrders, setOrderStatus, setOrderSvc, ownerOrder, announceOrder, announceServed, drinkColor, setGuestLast, celebrateBirthday, setNtfy, testNtfy, renotify, deleteOrder, markRealert, startGame, saveGameEnd, REQ_NEED, reqTally, requestGame, markReqDone, AUTO_ORDER, AUTO_LABEL, autoInfo, autoSpec, saveAuto, notifyOwner, updateLook, gameAct, watchGameActs, tenRank, watchRecipes, saveRecipe, recipeFor, enableSound, soundOn: () => SFX.on, watchMyCoupons, watchCoupons, couponState, myUid, makeGroupPhoto, tierOf, watchOwner, saveOwners, sayLive, LIVE };
 })(window);
