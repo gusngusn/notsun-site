@@ -645,11 +645,11 @@ $('nick').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isCompo
 // 같은 닉네임+같은 모습이면 스크린·다른 폰에서는 가장 최근 캐릭터 하나만 보임(common.js watchGuests oneRe) → 규칙 변경 없음
 let reAsked = false;
 const nkNorm = t => String(t || '').trim().toLowerCase();
-function sameNickOld(nk){ if (!nk) return null; const l = (allGuests || []).filter(g => !g.left && !g.npc && g.uid && g.uid !== myUidV && nkNorm(g.nick) === nkNorm(nk)); return l.length ? l[l.length - 1] : null; }
+function sameNickOld(nk){ return null; /* 12-31 사장님 '단순하게': 이름으로 남의 캐릭터 이어 앉기 뺌 */ if (!nk) return null; const l = (allGuests || []).filter(g => !g.left && !g.npc && g.uid && g.uid !== myUidV && nkNorm(g.nick) === nkNorm(nk)); return l.length ? l[l.length - 1] : null; }
 /* 12-26 사장님: 사파리 개인정보 보호 모드처럼 폰이 기억을 금방 지우는 손님 → 이름을 무작위로 앉아도 오늘 앉은 캐릭터 목록에서 골라 이어 앉기 */
 const tsMs = t => !t ? 0 : t.toMillis ? t.toMillis() : t.seconds ? t.seconds * 1000 : +t || 0;
 function findCands(){ const now = Date.now(); return (allGuests || []).filter(g => !g.left && !g.npc && g.uid && g.uid !== myUidV && g.nick && (!tsMs(g.ts) || now - tsMs(g.ts) < 4 * 3600e3)).sort((x, y) => tsMs(y.ts) - tsMs(x.ts)).slice(0, 30); }
-function updFind(){ const b = $('findBtn'); if (!b) return; b.hidden = !!loadMe() || $('form').hidden || !findCands().length; }
+function updFind(){ const b = $('findBtn'); if (!b) return; b.hidden = true; return; /* 12-31 '내 캐릭터 찾기' 뺌 */ b.hidden = !!loadMe() || $('form').hidden || !findCands().length; }
 function openFind(){ const l = findCands(); if (!l.length) { updFind(); return; } const old = document.getElementById('findBox'); if (old) old.remove();
   const box = document.createElement('div'); box.id = 'findBox';
   box.style.cssText = 'position:fixed;inset:0;z-index:80;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';

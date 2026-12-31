@@ -2471,7 +2471,7 @@
     /* 12-20 사장님: 폰이 기억을 지워 '이어서 앉기'로 다시 만든 캐릭터(같은 닉네임+같은 모습, 다른 uid)는 가장 최근 것만 */
     const reKey = g => String(g.nick || '').trim().toLowerCase() + '#' + [g.style, g.hair, g.skin, g.shirt, g.pants || '', g.ex || ''].join('|');
     const oneRe = l => { const last = new Map(); l.forEach(g => { if (g.uid && !g.left && !g.npc) last.set(reKey(g), g); }); return l.filter(g => !g.uid || g.left || g.npc || last.get(reKey(g)) === g); };
-    const keep = l => all ? l : oneRe(oneEach(l.filter(g => valid(g) && clean(g.nick) && clean(g.msg))));
+    const keep = l => all ? l : oneEach(l.filter(g => valid(g) && clean(g.nick) && clean(g.msg)));   /* 12-31 사장님 '단순하게': 이름·모습으로 다른 로그인 번호 숨기기(oneRe) 뺌 */
     if (LIVE) {
       return relisten((err, ok) => fs.collection('days').doc(day).collection('guests').orderBy('ts').limit(300).onSnapshot(snap => { ok();
         cb(keep(snap.docs.map(d => { const g = d.data(); return { ...g, id: d.id, ms: g.mts ? g.mts.toMillis() : g.ts ? g.ts.toMillis() : Date.now() }; })));
