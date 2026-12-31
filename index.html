@@ -167,7 +167,7 @@ body.hasnav{padding-bottom:74px}body.hasnav .cartbar{bottom:62px}body.hasnav .rc
 #wcSheet h3{margin:0;font:22px "Do Hyeon",sans-serif;color:#ffe2c4;text-align:center}
 #wcMap{width:100%;height:auto;display:block;border-radius:12px;background:#0f0b0c}
 .wcpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wcpick .btn.on{border-color:#7ab8ff;background:#1a2636;color:#fff}
-.wcpw{text-align:center;border:1.5px dashed #ffd36a;border-radius:12px;padding:10px;color:#ffd36a;font-size:15px}.wcpw b{font:28px "Do Hyeon",sans-serif;letter-spacing:4px;display:block;color:#fff4d8}
+.wcpw{text-align:center;border:1.5px dashed #ffd36a;border-radius:12px;padding:10px;color:#ffd36a;font-size:15px}.wcpw b{font:28px "Do Hyeon",sans-serif;letter-spacing:1px;display:block;color:#fff4d8}.wcpw small{display:block;color:#cdb9a8;font-size:13px;margin-top:2px}
 .wcstep{margin:0;padding-left:20px;color:#e6d9cf;font-size:15px;line-height:1.7}
 .sheet{position:fixed;inset:0;background:rgba(8,5,6,.92);display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
 .sheet .in{width:min(380px,100%);display:grid;gap:12px;justify-items:center}
@@ -371,7 +371,7 @@ body:has(.catcard) .toast{top:104px}
 <div class="sheet" id="wcSheet" hidden role="dialog" aria-label="화장실 위치 안내">
   <div class="in">
     <h3>🚻 화장실 가는 길</h3>
-        <svg id="wcMap" viewBox="0 0 312 312" role="img" aria-label="낯선에서 나와 건물 바깥 길을 왼쪽으로 돌아 다마·장효를 지나 두 번째 문인 낯선 화장실로 가는 길">
+        <svg id="wcMap" viewBox="0 0 312 312" role="img" aria-label="낯선에서 나와 건물 바깥 길을 왼쪽으로 가서 장효 옆 화장실로 가는 길">
       <path d="M4 10 H264 V50 H304 V298 H4 Z" fill="#1d1f24"></path>
       <path d="M264 10 H4 V304 H196" fill="none" stroke="#ffb27a" stroke-width="2.5" stroke-linejoin="round"></path>
       <path d="M36 50 H300 V286 H238 V243 H36 Z" fill="#0f0b0c" stroke="#5a4440" stroke-width="2"></path>
@@ -383,15 +383,14 @@ body:has(.catcard) .toast{top:104px}
         <rect x="168" y="176" width="66" height="62" fill="#1a1516" stroke="#3a2a2b"></rect><text x="201" y="212" fill="#8a7a72" font-size="15">향연</text>
         <rect x="240" y="170" width="58" height="114" fill="#1a1516" stroke="#3a2a2b"></rect><text x="269" y="232" fill="#8a7a72" font-size="15">기주</text>
         <rect x="226" y="52" width="72" height="48" rx="3" fill="#3a2418" stroke="#ffd36a" stroke-width="2"></rect><text x="262" y="81" fill="#ffd36a" font-size="15">낯선</text>
-        <rect id="wcR1" x="68" y="245" width="38" height="32" rx="3" fill="#1a1516" stroke="#5a4440" stroke-width="1.5"></rect><text x="87" y="259" fill="#8a7a72" font-size="8">① 다른</text><text x="87" y="270" fill="#8a7a72" font-size="8">화장실</text>
-        <rect id="wcR2" x="156" y="245" width="48" height="40" rx="3" fill="#132a1c" stroke="#7ee08a" stroke-width="2.5"></rect><text x="180" y="262" fill="#e8ffe8" font-size="10">② 낯선</text><text x="180" y="275" fill="#e8ffe8" font-size="10">화장실</text>
+        <rect id="wcR2" x="58" y="245" width="56" height="40" rx="3" fill="#132a1c" stroke="#7ee08a" stroke-width="2.5"></rect><text x="86" y="262" fill="#e8ffe8" font-size="11">🚻</text><text x="86" y="277" fill="#e8ffe8" font-size="11">화장실</text>
       </g>
       <path id="wcBg" fill="none" stroke="#7ee08a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7" opacity=".45"></path><path id="wcTrail" fill="none" stroke="#7ee08a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
       <circle id="wcGoal" r="10" fill="none" stroke="#7ee08a" stroke-width="2" opacity="0"></circle>
       <g id="wcMe"><circle r="7" fill="#ffd36a" stroke="#1a0f10" stroke-width="2"></circle><text y="20" fill="#fff4d8" font-size="9" text-anchor="middle">나</text></g>
     </svg>
     <ol class="wcstep" id="wcSteps"></ol>
-    <div class="wcpw">화장실 비밀번호<b>0946</b></div>
+    <div class="wcpw">화장실 가기 전에<b>🔑 키 받아 가세요</b><small>카운터에서 키를 드려요</small></div>
     <button class="btn" type="button" id="wcClose">닫기</button>
   </div>
 </div>
@@ -1256,15 +1255,15 @@ $('cartOpen').onclick = () => { const me = loadMe(); $('cartNickWrap').hidden = 
 $('cartClose').onclick = () => { $('cartSheet').hidden = true; };
 // 화장실 가는 길: 낯선 → 위쪽 복도 → 왼쪽 복도 → 아래 복도 → 화장실
 var wcRaf = 0;
-// 2026-11-08 사장님 그림: 낯선(오른쪽 위) → 위쪽 바깥 길 왼쪽으로 → 다마·장효 옆으로 내려감 → 아래에서 오른쪽 → ①은 지나치고 ② 낯선 화장실
-const WC_PATH = { 1: 'M258 70 L258 30 L20 30 L20 290 L87 290 L87 280', 2: 'M258 70 L258 30 L20 30 L20 290 L180 290 L180 288' };
-const WC_STEP = { 1: ['낯선 문을 나와 바깥 길로', '왼쪽으로 쭉 가서 모퉁이에서 아래로', '다마 · 장효 옆을 지나 끝에서 오른쪽', '첫 번째 문이 ① 화장실'], 2: ['낯선 문을 나와 바깥 길로', '왼쪽으로 쭉 가서 모퉁이에서 아래로', '다마 · 장효 옆을 지나 끝에서 오른쪽', '① 문은 지나치고 ② 문이 낯선 화장실'] };
+// 2026-12-23 사장님: 화장실 = 장효 옆(옛 ① 자리), 키 받아 가기(비밀번호 없음). 낯선 → 위쪽 바깥 길 왼쪽으로 → 모퉁이에서 아래로 → 끝에서 오른쪽 첫 문
+const WC_PATH = { 2: 'M258 70 L258 30 L20 30 L20 293 L86 293 L86 288' };
+const WC_STEP = { 2: ['카운터에서 화장실 키 받기', '낯선 문을 나와 바깥 길로', '왼쪽 끝까지 가서 모퉁이에서 아래로', '끝에서 오른쪽, 장효 옆 첫 문이 화장실'] };
 function wcGo(n){ cancelAnimationFrame(wcRaf);
   $('wcSteps').innerHTML = WC_STEP[n].map(t => `<li>${t}</li>`).join('');
   const tr = $('wcTrail'), me = $('wcMe'), goal = $('wcGoal'); tr.setAttribute('d', WC_PATH[n]); $('wcBg').setAttribute('d', WC_PATH[n]);
   const L = tr.getTotalLength(), end = tr.getPointAtLength(L); goal.setAttribute('cx', end.x); goal.setAttribute('cy', end.y);
   $('wcR2').setAttribute('stroke', '#7ee08a');
-  const dur = 4200, t0 = performance.now();
+  const dur = 3600, t0 = performance.now();
   const step = now => { if ($('wcSheet').hidden) return; const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, d = L * e, p = tr.getPointAtLength(d), bob = k < 1 ? Math.abs(Math.sin(now / 90)) * 2 : 0;
     tr.setAttribute('stroke-dasharray', `${d} ${L + 1}`);
     me.setAttribute('transform', `translate(${p.x} ${p.y - bob})`);
