@@ -966,29 +966,29 @@
 
   // ---------- 매장 장면 ----------
   // 자리
-  // 자리 44석: 메인바 7 · ㄱ테이블 12 · ㄴ테이블 12 · 스탠딩 13 (11월 25일 테이블 20→24석)
+  // 자리 39석: 메인바 7 · ㄷ테이블 19 · 스탠딩 13 (2027-01-01 사장님: ㄱㄴ → ㄷ자)
   const L = (layer, xs, foot, extra) => xs.map(x => ({ x, foot, layer, ...extra }));
   const SLOTS = {
     stool: L('stool', [20, 45, 70, 95, 120, 145, 170], 210, { sit: true, zone: 'bar' }),
-    // 2026-11-08 사장님 그림: 왼쪽 ㄴ(세로판 왼쪽·아래판 오른쪽으로) 10석 + 오른쪽 ㄱ(윗판·세로판 오른쪽) 10석, 나란히
-    // ㄱ: 위 3 · 왼쪽 위 모서리 1 (뒤) / 안쪽 3 · 오른쪽 3
-    gBack: [...L('gBack', [376, 404, 432], 183, { zone: 'g' }), ...L('gBack', [340], 197, { zone: 'g' })],
-    gIn: [...L('gIn', [372, 404], 225, { zone: 'g' }), ...L('gIn', [404], 251, { zone: 'g' }), ...L('gIn', [464, 464, 464], 0, { zone: 'g' }).map((p, i) => ({ ...p, foot: [217, 237, 257][i] })), ...L('gBack', [460], 186, { zone: 'g' }), ...L('nFront', [442], 272, { zone: 'g' })],   // 마지막 둘 = g11·g12 (11월 25일 사장님 그림, 24석)
-    // ㄴ: 아래 3 (앞) / 위 1 (뒤) · 왼쪽 3 · 안쪽 3
-    nFront: L('nFront', [254, 286, 318], 270, { zone: 'n' }),
-    nLeft: L('gBack', [247], 186, { zone: 'n' }),
-    nIn: [...L('nIn', [224, 224, 224], 0, { zone: 'n' }).map((p, i) => ({ ...p, foot: [206, 226, 246][i] })), ...L('nIn', [272], 212, { zone: 'n' }), ...L('nIn', [272, 304], 234, { zone: 'n' }), ...L('nFront', [222], 270, { zone: 'n' }), ...L('nIn', [350], 250, { zone: 'n' })],   // 마지막 둘 = n11·n12
+    // ㄷ 테이블(포스터 벽 쪽이 트임) g1~19: 스크린 쪽 바깥 3(벽→모서리) · 오너바 쪽 6(스크린→입구) · 입구 쪽 바깥 3(모서리→벽) · 안쪽 스크린 쪽 2 · 안쪽 긴 면 3 · 안쪽 입구 쪽 2
+    // 자리를 바꿀 땐 screen.html SEATS · owner.html SEAT3 도 같은 순서로
+    gTop: L('gBack', [404, 350, 296], 183, { zone: 'g' }),
+    gWest: [190, 203, 216, 229, 242, 255].map((foot, i) => ({ x: i % 2 ? 210 : 227, foot, layer: 'nIn', zone: 'g' })),
+    gBot: L('nFront', [296, 350, 404], 270, { zone: 'g' }),
+    gInT: L('gIn', [352, 418], 216, { zone: 'g' }),
+    gInL: [204, 221, 238].map((foot, i) => ({ x: i % 2 ? 296 : 274, foot, layer: 'gIn', zone: 'g' })),
+    gInB: L('gIn', [336, 396], 238, { zone: 'g' }),
     standBack: L('standBack', [247, 287, 327, 367, 407, 447], 162, { zone: 'stand' }),
     standFront: L('standFront', [20, 47, 74, 101, 128, 155, 182], 266, { zone: 'stand' })
   };
   const ORDER = [];
-  const seq = [['stool'], ['gBack'], ['nFront']];
+  const seq = [['stool'], ['gWest'], ['gBot'], ['gTop']];
   for (let i = 0; i < 7; i++) seq.forEach(([k]) => SLOTS[k][i] && ORDER.push(SLOTS[k][i]));
-  [...SLOTS.gIn, ...SLOTS.nIn, ...SLOTS.nLeft].forEach(p => ORDER.push(p));
+  [...SLOTS.gInL, ...SLOTS.gInT, ...SLOTS.gInB].forEach(p => ORDER.push(p));
   for (let i = 0; i < 7; i++) { if (SLOTS.standFront[i]) ORDER.push(SLOTS.standFront[i]); if (SLOTS.standBack[i]) ORDER.push(SLOTS.standBack[i]); }
-  // 자리 번호: 메인바 b1~7 · ㄱ g1~10 · ㄴ n1~10 · 스탠딩 s1~13
+  // 자리 번호: 메인바 b1~7 · ㄷ테이블 g1~19 · 스탠딩 s1~13
   const SEATS = [];
-  [['b', [...SLOTS.stool]], ['g', [...SLOTS.gBack, ...SLOTS.gIn]], ['n', [...SLOTS.nFront, ...SLOTS.nLeft, ...SLOTS.nIn]], ['s', [...SLOTS.standFront, ...SLOTS.standBack]]]
+  [['b', [...SLOTS.stool]], ['g', [...SLOTS.gTop, ...SLOTS.gWest, ...SLOTS.gBot, ...SLOTS.gInT, ...SLOTS.gInL, ...SLOTS.gInB]], ['s', [...SLOTS.standFront, ...SLOTS.standBack]]]
     .forEach(([k, arr]) => arr.forEach((slot, i) => { slot.code = k + (i + 1); SEATS.push(slot); }));
   const SEAT_BY_CODE = Object.fromEntries(SEATS.map(x => [x.code, x]));
   // 사장이 지정한 자리는 고정, 나머지 손님은 빈자리를 차례대로
@@ -1197,7 +1197,7 @@
       px(180, 132, 2, 14, '#9aa0a6'); px(176, 132, 6, 2, '#9aa0a6');
     }
     function stool(x) { px(x - 8, 203, 16, 4, '#141416'); px(x - 7, 202, 14, 1, '#2a2a2e'); px(x - 9, 207, 18, 2, '#e8e8ea'); px(x - 1, 209, 2, 20, '#2a2a2e'); px(x - 6, 229, 12, 2, '#2a2a2e'); }
-    // ㄱ + ㄴ 테이블: 윗면 + 앞면 두께 + 다리
+    // ㄷ 테이블: 윗면 + 앞면 두께 + 다리
     const TOP = '#403c48', HI = '#625e6c', FRONT = '#1c1a21', LEG = '#0c0b0e';
     function slab([x0, y0, x1, y1], legs) {
       px(x0, y0, x1 - x0, y1 - y0, TOP);
@@ -1205,19 +1205,17 @@
       px(x0, y1, x1 - x0, 5, FRONT); px(x0, y1, x1 - x0, 1, '#2a2830');
       legs.forEach(lx => px(lx, y1 + 5, 2, 12, LEG));
     }
-    // ㄱ과 ㄴ은 (337, 209) 기준 180° 대칭: 윗판·아랫판은 같은 길이, 다리도 같은 길이
-    // 2026-11-08 사장님 그림대로: 왼쪽 ㄴ + 오른쪽 ㄱ 나란히
-    const A = [352, 174, 452, 190], B = [432, 190, 452, 246];   // ㄱ (윗판 · 오른쪽 세로판)
-    const C = [236, 178, 258, 226], D = [236, 226, 336, 242];   // ㄴ (왼쪽 세로판 · 아랫판)
+    // 2027-01-01 ㄷ자: 세로판(오너바 쪽) + 윗판(스크린 쪽) + 아랫판(입구 쪽), 오른쪽(포스터 벽)이 트임
+    const C = [238, 174, 260, 230], A = [260, 174, 440, 188], D = [238, 230, 440, 244];
     const lamp = (lx, ly) => { px(lx - 4, ly - 12, 9, 2, '#efe2c0'); px(lx, ly - 10, 1, 9, '#c9b48a'); px(lx - 3, ly - 1, 7, 2, '#c9b48a'); };
     const card = (mx, my) => { px(mx, my - 7, 6, 8, '#efe9de'); px(mx + 1, my - 6, 4, 3, '#3a3a3a'); };
     function tableBack() {
-      slab(A, [354, 430]); slab(B, [434, 448]); slab(C, [238, 254]);
-      lamp(372, 184); lamp(412, 184); lamp(442, 224); lamp(247, 202);
-      card(392, 187); card(441, 240); card(245, 220);
+      slab(A, [350, 434]); slab(C, [240]);
+      lamp(350, 184); lamp(249, 196); lamp(249, 220);
+      card(324, 187); card(246, 210);
     }
-    function tableFront() { slab(D, [238, 290, 332]); lamp(270, 236); lamp(318, 236); card(294, 239); }
-    const glowsAt = [[44, 133], [150, 133], [372, 173], [412, 173], [442, 213], [247, 191], [270, 225], [318, 225]];
+    function tableFront() { slab(D, [240, 340, 434]); lamp(372, 240); card(300, 241); card(400, 241); }
+    const glowsAt = [[44, 133], [150, 133], [350, 173], [249, 185], [249, 209], [372, 229]];
     const blit = (sp, cx, foot) => HIRES ? b.drawImage(hiSprite(sp), Math.round(cx - CX - 2), Math.round(foot - sp.height + 1), sp.width, sp.height) : b.drawImage(sp, Math.round(cx - CX - 2), Math.round(foot - sp.height + 1));
     function bubble(ctx, s, ax, ay, text, kind, age, icon) {
       const pop = Math.min(1, age / 220), k = 0.6 + 0.4 * (1 - (1 - pop) ** 3);
@@ -1452,17 +1450,17 @@
     }
     let tNow = 0;
     function decorFront(th) {
-      // 테이블 위 소품 자리: 새 ㄴ(세로판 위 244,184 · 아랫판 300,230) · ㄱ(윗판 380/420,180 · 세로판 436,196)
-      if (th === 'valentine') { [[6, 146], [184, 146], [242, 184], [436, 196], [300, 230]].forEach(([x, y]) => { px(x, y - 5, 8, 5, '#7a2a3a'); heart(x + 1, y - 5, '#ff4a7a'); }); }
-      if (th === 'white') { [[8, 146], [186, 146], [244, 184], [438, 196], [300, 230]].forEach(([x, y]) => { lolli(x, y); lolli(x + 3, y + 1); }); }
-      if (th === 'rose') { vase(8, 146); vase(184, 146); vase(242, 184); vase(436, 196); vase(300, 230); }
-      if (th === 'pepero') { peperoBox(6, 146); peperoBox(184, 146); peperoBox(242, 184); peperoBox(436, 196); peperoBox(300, 230); }
-      if (th === 'halloween') { lantern(2, 146, tNow, 1); lantern(184, 146, tNow, 2); lantern(238, 184, tNow, 3); lantern(436, 198, tNow, 4); lantern(290, 230, tNow, 5); candle(380, 180, tNow, 6); candle(420, 180, tNow, 7); candle(322, 230, tNow, 8); }
+      // 테이블 위 소품 자리: ㄷ 테이블(세로판 위 242,184 · 윗판 380/420,180 · 424,184 · 아랫판 300,236)
+      if (th === 'valentine') { [[6, 146], [184, 146], [242, 184], [424, 184], [300, 236]].forEach(([x, y]) => { px(x, y - 5, 8, 5, '#7a2a3a'); heart(x + 1, y - 5, '#ff4a7a'); }); }
+      if (th === 'white') { [[8, 146], [186, 146], [244, 184], [424, 184], [300, 236]].forEach(([x, y]) => { lolli(x, y); lolli(x + 3, y + 1); }); }
+      if (th === 'rose') { vase(8, 146); vase(184, 146); vase(242, 184); vase(424, 184); vase(300, 236); }
+      if (th === 'pepero') { peperoBox(6, 146); peperoBox(184, 146); peperoBox(242, 184); peperoBox(424, 184); peperoBox(300, 236); }
+      if (th === 'halloween') { lantern(2, 146, tNow, 1); lantern(184, 146, tNow, 2); lantern(238, 184, tNow, 3); lantern(424, 184, tNow, 4); lantern(290, 236, tNow, 5); candle(380, 180, tNow, 6); candle(420, 180, tNow, 7); candle(322, 236, tNow, 8); }
       if (th === 'christmas') { [[6, 146], [186, 146]].forEach(([x, y]) => { px(x, y - 6, 6, 6, '#d6262e'); px(x + 2, y - 6, 1, 6, '#ffd23a'); px(x, y - 4, 6, 1, '#ffd23a'); });
-        [[394, 178], [442, 214], [300, 230]].forEach(([x, y], k) => { candle(x, y, tNow, k); px(x - 3, y, 8, 1, '#1f6a3a'); px(x - 2, y - 1, 2, 1, '#e23b4a'); px(x + 3, y - 1, 2, 1, '#e23b4a'); });   // 새 ㄱ·ㄴ 테이블 위
+        [[394, 178], [416, 238], [300, 236]].forEach(([x, y], k) => { candle(x, y, tNow, k); px(x - 3, y, 8, 1, '#1f6a3a'); px(x - 2, y - 1, 2, 1, '#e23b4a'); px(x + 3, y - 1, 2, 1, '#e23b4a'); });   // ㄷ 테이블 위
         gift(60, 146, 7, 6, '#3a7aff', '#ffffff'); gift(120, 146, 6, 7, '#ffd23a', '#d6262e'); cane(96, 139); cane(150, 139); }
-      if (th === 'seollal') { [[6, 146], [184, 146], [242, 184], [436, 196], [300, 230]].forEach(([x, y]) => { px(x, y - 4, 8, 4, '#f4f0e8'); px(x + 1, y - 5, 6, 1, '#ffffff'); px(x + 2, y - 4, 1, 1, '#f6cc4a'); px(x + 5, y - 4, 1, 1, '#3aa05a'); px(x, y - 1, 8, 1, '#c84a3a'); }); }   // 떡국
-      if (th === 'chuseok') { [[6, 146], [184, 146], [242, 184], [436, 196], [300, 230]].forEach(([x, y]) => { px(x - 1, y - 1, 10, 1, '#c8a060'); [[0, '#ffffff'], [3, '#ffb0c8'], [6, '#9ad87a']].forEach(([dx, c]) => { px(x + dx, y - 3, 3, 2, c); px(x + dx + 1, y - 4, 1, 1, c); }); }); }   // 송편
+      if (th === 'seollal') { [[6, 146], [184, 146], [242, 184], [424, 184], [300, 236]].forEach(([x, y]) => { px(x, y - 4, 8, 4, '#f4f0e8'); px(x + 1, y - 5, 6, 1, '#ffffff'); px(x + 2, y - 4, 1, 1, '#f6cc4a'); px(x + 5, y - 4, 1, 1, '#3aa05a'); px(x, y - 1, 8, 1, '#c84a3a'); }); }   // 떡국
+      if (th === 'chuseok') { [[6, 146], [184, 146], [242, 184], [424, 184], [300, 236]].forEach(([x, y]) => { px(x - 1, y - 1, 10, 1, '#c8a060'); [[0, '#ffffff'], [3, '#ffb0c8'], [6, '#9ad87a']].forEach(([dx, c]) => { px(x + dx, y - 3, 3, 2, c); px(x + dx + 1, y - 4, 1, 1, c); }); }); }   // 송편
       if (th === 'summer') { px(200, 162, 10, 10, '#ffffff'); px(200, 162, 5, 5, '#ff4a5a'); px(205, 167, 5, 5, '#3a7aff'); px(205, 162, 5, 5, '#ffd23a'); px(186, 138, 7, 8, '#e8b030'); px(187, 134, 2, 4, '#3a9a3a'); px(190, 133, 2, 5, '#3a9a3a'); }
     }
     function particles(ctx, s, t, th) {
