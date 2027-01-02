@@ -2656,7 +2656,7 @@
     return Object.values(by).map(t => ({ ...t, n: t.gids.size })).sort((a, b) => b.n - a.n || a.at - b.at); }
   const requestGame = (gid, nick, type) => gameAct(0, 'req', { gid, nick, v: AUTO_ORDER.indexOf(type) });
   const markReqDone = (type, cur, upto) => saveEvent('rqdone', { day: bizDate(), m: { ...(cur || {}), [type]: Math.max(+upto || 0, (cur || {})[type] || 0) || Date.now() } });   // 그때까지 들어온 신청(가장 늦은 시각)까지 정리 → 기기 시계가 달라도 안전
-  async function notifyOwner(title, message) { if (!ntfyTopic) return; try { await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify({ topic: ntfyTopic, title, message, priority: 4, tags: ['alarm_clock'] }) }); } catch (e) {} }
+  async function notifyOwner(title, message) { if (!ntfyTopic) return; try { await ntfyPost({ topic: ntfyTopic, title, message, priority: 4, tags: ['alarm_clock'] }); } catch (e) {} }
   // c = 기수 옷 색(휴대폰 버튼 색), coat/sh/mane = 말 털색, sock = 흰 양말
   const RACE_HORSES = [
     { n: '당근이', c: '#ff8a2a', coat: '#c8743a', sh: '#94501f', mane: '#6a2e12', sock: 0, ln: ['당근 주면 뛴다 🥕', '오늘 컨디션 최상!', '1등 하면 당근 두 개'], win: '당근 파티다 🥕' },
@@ -2955,13 +2955,15 @@
     return id;
   }
   // 사장님 휴대폰 푸시 (ntfy 앱 · 채널 이름은 사장 리모컨에서 설정)
+  // 12-19 중계 다시 넣음(2027-01-02): ntfy.sh가 브라우저에서 바로 보낸 알림을 막음 → netlify/functions/ntfy.mjs로 보냄
+  async function ntfyPost(body) { try { const r = await fetch('/.netlify/functions/ntfy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok) return; if (r.status !== 404 && r.status !== 405 && r.status !== 501) throw new Error('relay ' + r.status); } catch (e) { if (location.hostname.endsWith('netlify.app')) throw e; } await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) }); }
   let ntfyTopic = '';
   async function notifyPhones(o, topic) {
     const tp = topic || ntfyTopic; if (!tp) return;
     const lines = o.items.map(it => `${it.name} ×${it.qty}`).join(', ');
     const body = o.kind === 'call' ? { topic: tp, title: `🙋 호출 · ${o.nick || '손님'}`, message: o.items.map(it => it.name).join(', ') + (o.note ? `\n${o.note}` : ''), priority: 4, tags: ['raising_hand'] }  // 호출은 '우선순위 높음' 칸 → 휴대폰에서 알림음을 따로 지정
       : { topic: tp, title: `🍸 새 주문 · ${o.nick || '손님'}`, message: lines + (o.note ? `\n요청: ${o.note}` : '') + `\n${(o.total || 0).toLocaleString()}원`, priority: 5, tags: ['bell'] };
-    await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(body) });
+    await ntfyPost(body);
   }
   const normItems = l => (Array.isArray(l) ? l : []).slice(0, 20).map(it => ({ name: String((it && it.name) || '').slice(0, 30), qty: Math.max(1, Math.min(20, (it && it.qty) | 0)), price: Math.max(0, (it && it.price) | 0), icon: typeof (it && it.icon) === 'string' ? it.icon.slice(0, 12) : 'cocktail', svc: Math.max(0, Math.min(20, (it && it.svc) | 0)) })).map(it => { it.svc = Math.min(it.svc, it.qty); if (!it.svc) delete it.svc; return it; });
   const normOrder = (id, v) => ({ id, day: v.day, uid: v.uid, gid: String(v.gid || '').slice(0, 40), nick: String(v.nick || '').slice(0, 8), items: normItems(v.items), note: v.note || '', total: v.total | 0, status: v.status || 'new', show: v.show !== false, kind: v.kind === 'call' ? 'call' : '', re: !!v.re, by: v.by === 'owner' ? 'owner' : '', svcW: Math.max(0, v.svcW | 0), ms: v.ts && v.ts.toMillis ? v.ts.toMillis() : (v.ms || Date.now()) });
